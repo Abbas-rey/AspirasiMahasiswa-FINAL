@@ -94,10 +94,14 @@ export async function POST(request: NextRequest) {
       (user.nim_nip === 'admin' && (password === 'admin123' || password === 'Uinadmin'));
 
     if (isUsingDefault && !user.must_change_pwd) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { must_change_pwd: true },
-      });
+      try {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { must_change_pwd: true },
+        });
+      } catch (updateErr) {
+        console.warn('Could not update must_change_pwd flag in DB (proceeding):', updateErr);
+      }
     }
 
     const payload: TokenPayload = {
