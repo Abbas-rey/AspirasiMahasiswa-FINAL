@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { KeyRound, CheckCircle2, AlertCircle, Eye, EyeOff, Check, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Eye, EyeOff, Check, X } from 'lucide-react';
 import { validatePasswordRules } from '@/lib/utils';
 
 interface FirstLoginPasswordModalProps {
@@ -110,10 +110,6 @@ export function FirstLoginPasswordModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div role="dialog" aria-modal="true" aria-labelledby="flm-title" className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-zinc-200 relative animate-in zoom-in-95 duration-200">
-        <div className="w-11 h-11 rounded-xl bg-[#BFD8E3]/35 text-[#00638E] border border-[#8CB9CC]/50 flex items-center justify-center mx-auto mb-3 shadow-xs">
-          <KeyRound size={22} />
-        </div>
-
         <div className="text-center mb-5">
           <h3 id="flm-title" className="text-lg font-bold text-zinc-950 tracking-tight">
             Perbarui Password Akun
