@@ -67,8 +67,8 @@ export function PublicAspirationBoard({ onTrack }: { onTrack: (code: string) => 
       {/* Section header */}
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>
-          <span className="text-xs font-mono text-[#00638E] uppercase tracking-wider block mb-1 font-semibold">
-            Papan Transparansi
+          <span className="text-xs font-mono text-[#004A6B] block mb-1 font-medium">
+            Papan transparansi
           </span>
           <h2 className="text-xl font-semibold tracking-tight text-zinc-950">
             Aspirasi yang telah diselesaikan
@@ -78,8 +78,8 @@ export function PublicAspirationBoard({ onTrack }: { onTrack: (code: string) => 
             Klik kartu untuk melihat detail dan riwayat penyelesaiannya.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#004A6B] border border-[#8CB9CC]/50 bg-[#BFD8E3]/20 rounded-lg px-2.5 py-1.5 font-medium">
-          <ShieldCheck size={13} className="text-[#00638E]" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#004A6B] border border-[#BFD8E3] bg-[#F0F7FA] rounded-lg px-2.5 py-1.5 font-medium">
+          <ShieldCheck size={14} strokeWidth={1.5} className="text-[#004A6B]" />
           Identitas pelapor anonim dilindungi
         </span>
       </div>
@@ -88,12 +88,12 @@ export function PublicAspirationBoard({ onTrack }: { onTrack: (code: string) => 
       {loading && (
         <div className="space-y-2.5" aria-hidden>
           {[0, 1, 2].map((i) => (
-            <div key={i} className="bg-white rounded-xl border border-zinc-200 p-4 animate-pulse">
+            <div key={i} className="bg-white rounded-xl border border-zinc-200 p-4">
               <div className="flex items-center justify-between mb-3">
-                <div className="h-3.5 bg-zinc-200 rounded w-32" />
+                <div className="h-3.5 bg-zinc-100 rounded w-32" />
                 <div className="h-5 bg-zinc-100 rounded w-24" />
               </div>
-              <div className="h-4 bg-zinc-200 rounded w-3/4 mb-3" />
+              <div className="h-4 bg-zinc-100 rounded w-3/4 mb-3" />
               <div className="h-3 bg-zinc-100 rounded w-1/2" />
             </div>
           ))}
@@ -102,17 +102,17 @@ export function PublicAspirationBoard({ onTrack }: { onTrack: (code: string) => 
 
       {/* Error state */}
       {!loading && error && (
-        <div role="alert" className="p-4 rounded-xl bg-zinc-100 border border-zinc-400 text-zinc-900 text-xs flex flex-wrap items-center justify-between gap-3">
+        <div role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex flex-wrap items-center justify-between gap-3">
           <span className="flex items-center gap-2">
-            <AlertCircle size={15} className="shrink-0" />
+            <AlertCircle size={15} strokeWidth={1.5} className="shrink-0 text-red-600" />
             {error}
           </span>
           <button
             type="button"
             onClick={() => load(page)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white font-medium transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white font-medium transition-colors"
           >
-            <RefreshCw size={12} />
+            <RefreshCw size={12} strokeWidth={1.5} />
             Coba lagi
           </button>
         </div>
@@ -121,12 +121,12 @@ export function PublicAspirationBoard({ onTrack }: { onTrack: (code: string) => 
       {/* Empty state */}
       {!loading && !error && data && data.items.length === 0 && (
         <div className="bg-white rounded-xl border border-dashed border-zinc-300 p-8 text-center">
-          <FileSearch size={22} className="mx-auto text-zinc-300 mb-2" />
+          <FileSearch size={22} strokeWidth={1.5} className="mx-auto text-zinc-300 mb-2" />
           <p className="text-sm font-medium text-zinc-700">
-            Belum ada aspirasi yang diselesaikan saat ini.
+            Belum ada aspirasi yang diselesaikan saat ini
           </p>
           <p className="text-xs text-zinc-500 mt-1">
-            Aspirasi yang tuntas ditangani akan tampil di papan ini.
+            Aspirasi yang tuntas ditangani akan tampil di papan ini
           </p>
         </div>
       )}
@@ -140,21 +140,21 @@ export function PublicAspirationBoard({ onTrack }: { onTrack: (code: string) => 
                 <button
                   type="button"
                   onClick={() => onTrack(item.ticket_code)}
-                  className="w-full text-left bg-white rounded-xl border border-zinc-200 p-4 hover:border-[#00638E] hover:shadow-sm transition-all group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00638E]/40"
+                  className="w-full text-left bg-white rounded-xl border border-zinc-200 p-4 hover:border-[#004A6B] hover:shadow-sm transition-[border-color,box-shadow] group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004A6B]/40"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <span className="font-mono text-xs font-semibold text-[#004A6B] bg-[#BFD8E3]/35 px-2 py-0.5 rounded border border-[#8CB9CC]/50">
+                    <span className="font-mono text-xs font-semibold text-[#004A6B] bg-[#F0F7FA] px-2 py-0.5 rounded border border-[#BFD8E3]">
                       {item.ticket_code}
                     </span>
                     <StatusBadge status={item.current_status} size="sm" />
                   </div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-zinc-950 leading-snug group-hover:text-[#00638E] transition-colors">
+                      <h3 className="text-sm font-semibold text-zinc-950 leading-snug group-hover:text-[#004A6B] transition-colors">
                         {item.title}
                       </h3>
                       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
-                        <span className="px-1.5 py-px rounded bg-slate-50 border border-slate-200 text-slate-700">
+                        <span className="px-1.5 py-0.5 rounded bg-zinc-100 border border-zinc-200 text-zinc-700">
                           {item.category?.category_name || 'Umum'}
                         </span>
                         <span>{TARGET_LEVEL_LABELS[item.target_level]?.label || item.target_level}</span>
@@ -162,20 +162,20 @@ export function PublicAspirationBoard({ onTrack }: { onTrack: (code: string) => 
                           <>
                             <span aria-hidden>·</span>
                             <span className="inline-flex items-center gap-1 text-emerald-800 font-medium">
-                              <CheckCircle2 size={12} className="text-emerald-600" />
+                              <CheckCircle2 size={12} strokeWidth={1.5} className="text-emerald-600" />
                               Diselesaikan {formatDate(item.resolved_at)}
                             </span>
                           </>
                         )}
                         {item.is_anonymous && (
-                          <span className="px-1.5 py-px rounded border border-[#8CB9CC]/50 bg-[#BFD8E3]/20 text-[#004A6B] font-mono text-[10px] uppercase tracking-wider">
+                          <span className="px-1.5 py-0.5 rounded border border-[#BFD8E3] bg-[#F0F7FA] text-[#004A6B] font-mono text-xs">
                             Anonim
                           </span>
                         )}
                       </div>
                     </div>
-                    <span className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-zinc-400 group-hover:text-[#00638E] transition-colors mt-0.5">
-                      <Search size={13} />
+                    <span className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-zinc-400 group-hover:text-[#004A6B] transition-colors mt-0.5">
+                      <Search size={13} strokeWidth={1.5} />
                       <span className="hidden sm:inline">Lacak</span>
                     </span>
                   </div>

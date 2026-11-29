@@ -99,11 +99,11 @@ export default function AkademisiDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Top Header - Clean Monochrome */}
+      {/* Top Header */}
       <div className="border border-zinc-200 bg-white rounded-xl p-6 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-1">
-            Dasbor Peninjau
+          <span className="text-xs font-mono text-[#004A6B] block mb-1 font-medium">
+            Dasbor peninjau
           </span>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
             Peninjauan Aspirasi Mahasiswa
@@ -114,29 +114,29 @@ export default function AkademisiDashboard() {
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <div className="px-3.5 py-2 rounded-lg bg-[#BFD8E3]/25 border border-[#8CB9CC]/40 text-xs">
-            <span className="text-[#00638E] block text-[10px] uppercase font-mono font-semibold">Kewenangan:</span>
-            <span className="font-semibold text-[#004A6B]">{scopeLabel}</span>
+          <div className="px-3.5 py-2 rounded-lg bg-[#F0F7FA] border border-[#BFD8E3] text-xs">
+            <span className="text-[#004A6B] block text-xs font-mono font-medium">Kewenangan</span>
+            <span className="font-semibold text-[#00364E]">{scopeLabel}</span>
           </div>
         </div>
       </div>
 
       {/* Password Change Reminder Banner if user still uses default password */}
       {user?.must_change_pwd && (
-        <div className="mb-6 p-4 rounded-xl border border-zinc-300 bg-zinc-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="mb-6 p-4 rounded-xl border border-zinc-300 bg-zinc-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#BFD8E3]/40 text-[#00638E] flex items-center justify-center shrink-0">
-              <KeyRound size={16} />
+            <div className="w-8 h-8 rounded-lg bg-[#F0F7FA] text-[#00638E] border border-[#BFD8E3] flex items-center justify-center shrink-0">
+              <KeyRound size={16} strokeWidth={1.5} />
             </div>
             <div>
-              <p className="text-xs font-bold text-zinc-950">Akun Anda masih menggunakan password bawaan (default)</p>
-              <p className="text-[11px] text-zinc-800">Tingkatkan keamanan akun peninjau dengan memperbarui password Anda sekarang.</p>
+              <p className="text-xs font-semibold text-zinc-950">Akun Anda masih menggunakan password bawaan (default)</p>
+              <p className="text-xs text-zinc-700">Tingkatkan keamanan akun peninjau dengan memperbarui password Anda sekarang.</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setShowPasswordModal(true)}
-            className="px-3.5 py-1.5 rounded-lg bg-[#00638E] hover:bg-[#004A6B] text-white text-xs font-semibold shrink-0 transition shadow-xs"
+            className="px-3.5 py-1.5 rounded-lg bg-[#00638E] hover:bg-[#004A6B] text-white text-xs font-semibold shrink-0 transition-colors"
           >
             Ganti Password
           </button>
@@ -240,29 +240,29 @@ export default function AkademisiDashboard() {
       {loading ? (
         <div className="space-y-3">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-white rounded-xl border border-zinc-200 p-5 animate-pulse" />
+            <div key={i} className="h-28 bg-white rounded-xl border border-zinc-200 p-5" />
           ))}
         </div>
       ) : fetchError ? (
-        <div role="alert" className="bg-white rounded-xl p-12 text-center border border-zinc-400">
-          <div className="w-12 h-12 rounded-lg bg-zinc-100 text-zinc-900 flex items-center justify-center mx-auto mb-3">
-            <AlertCircle size={24} />
+        <div role="alert" className="bg-white rounded-xl p-12 text-center border border-red-200">
+          <div className="w-12 h-12 rounded-lg bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+            <AlertCircle size={22} strokeWidth={1.5} />
           </div>
           <h3 className="text-sm font-semibold text-zinc-900">Gagal memuat aspirasi</h3>
           <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">{fetchError}</p>
           <button
             type="button"
             onClick={fetchAspirations}
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors"
+            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#00638E] text-white text-xs font-medium hover:bg-[#004A6B] transition-colors"
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={13} strokeWidth={1.5} />
             <span>Coba lagi</span>
           </button>
         </div>
       ) : aspirations.length === 0 ? (
         <div className="bg-white rounded-xl p-12 text-center border border-zinc-200">
           <div className="w-12 h-12 rounded-lg bg-zinc-100 text-zinc-500 flex items-center justify-center mx-auto mb-3">
-            <FileText size={24} />
+            <FileText size={22} strokeWidth={1.5} />
           </div>
           <h3 className="text-sm font-semibold text-zinc-900">Tidak ada aspirasi</h3>
           <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
@@ -279,13 +279,13 @@ export default function AkademisiDashboard() {
               <Link
                 key={asp.id}
                 href={`/dashboard/akademisi/aspirasi/${asp.ticket_code}`}
-                className="block bg-white rounded-xl p-5 border border-zinc-200 hover:border-[#00638E]/60 hover:shadow-card-hover transition group"
+                className="block bg-white rounded-xl p-5 border border-zinc-200 hover:border-[#00638E]/60 hover:shadow-card transition-[border-color,box-shadow] group"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   {/* Left Info */}
                   <div className="space-y-1.5 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#004A6B] bg-[#BFD8E3]/35 border border-[#8CB9CC]/50 px-2 py-0.5 rounded">
+                      <span className="font-mono text-xs font-semibold text-[#004A6B] bg-[#F0F7FA] border border-[#BFD8E3] px-2 py-0.5 rounded">
                         {asp.ticket_code}
                       </span>
                       <span className="text-xs text-zinc-600 px-2 py-0.5 rounded border border-zinc-200">
@@ -297,13 +297,13 @@ export default function AkademisiDashboard() {
 
                       {/* Sender Info with strict privacy check */}
                       {isAnon ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-[#004A6B] px-2 py-0.5 rounded border border-[#8CB9CC]/40 bg-[#BFD8E3]/20 font-mono text-[10px]">
-                          <EyeOff size={11} />
+                        <span className="inline-flex items-center gap-1 text-xs text-[#004A6B] px-2 py-0.5 rounded border border-[#BFD8E3] bg-[#F0F7FA] font-mono">
+                          <EyeOff size={12} strokeWidth={1.5} />
                           <span>Mahasiswa (Anonim)</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs text-zinc-700 px-2 py-0.5 rounded border border-zinc-200 bg-zinc-50">
-                          <UserCheck size={11} />
+                          <UserCheck size={12} strokeWidth={1.5} />
                           <span>{asp.user?.name} ({asp.user?.nim_nip})</span>
                         </span>
                       )}
@@ -326,8 +326,8 @@ export default function AkademisiDashboard() {
                       </p>
                     </div>
 
-                    <div className="w-7 h-7 rounded-lg border border-zinc-200 group-hover:bg-[#00638E] text-zinc-400 group-hover:text-white group-hover:border-[#00638E] flex items-center justify-center transition-colors shadow-xs">
-                      <ChevronRight size={14} />
+                    <div className="w-7 h-7 rounded-lg border border-zinc-200 group-hover:bg-[#00638E] text-zinc-400 group-hover:text-white group-hover:border-[#00638E] flex items-center justify-center transition-colors">
+                      <ChevronRight size={14} strokeWidth={1.5} />
                     </div>
                   </div>
                 </div>

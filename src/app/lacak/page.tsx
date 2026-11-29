@@ -72,11 +72,11 @@ function LacakStatusContent() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16 w-full">
         {/* Header */}
         <div className="border border-zinc-200 bg-white rounded-xl p-6 mb-6">
-          <span className="text-xs font-mono text-[#00638E] uppercase tracking-wider block mb-1 font-semibold">
-            Pelacakan Terbuka
+          <span className="text-xs font-mono text-[#004A6B] block mb-1 font-medium">
+            Pelacakan terbuka
           </span>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
             Lacak Status Aspirasi
@@ -90,27 +90,27 @@ function LacakStatusContent() {
         <div className="bg-white rounded-xl p-4 border border-zinc-200 mb-6">
           <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-center gap-2.5">
             <div className="relative flex-1 w-full">
-              <FileSearch size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+              <FileSearch size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
               <label htmlFor="lacak-code" className="sr-only">Kode tiket aspirasi</label>
               <input
                 id="lacak-code"
                 type="text"
                 value={ticketCode}
                 onChange={(e) => setTicketCode(e.target.value)}
-                placeholder="contoh: asp-2026-xxxxx"
-                className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-zinc-300 text-xs font-mono font-medium uppercase tracking-wider text-zinc-900 placeholder:normal-case placeholder:font-sans placeholder:text-zinc-500 focus:outline-none focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30 transition-colors"
+                placeholder="Contoh: ASP-2026-004812"
+                className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-zinc-300 text-xs font-mono font-medium uppercase tracking-wide text-zinc-900 placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-400 focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 transition-colors"
               />
             </div>
             <button
               type="submit"
               disabled={loading || !ticketCode.trim()}
-              className="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#00638E] hover:bg-[#004A6B] text-white text-xs font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 shrink-0 shadow-xs"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white text-xs font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 shrink-0"
             >
               {loading ? (
-                <span>Mencari...</span>
+                <span>Mencari</span>
               ) : (
                 <>
-                  <Search size={14} />
+                  <Search size={14} strokeWidth={1.5} />
                   <span>Lacak tiket</span>
                 </>
               )}
@@ -120,35 +120,35 @@ function LacakStatusContent() {
 
         {/* Loading skeleton */}
         {loading && (
-          <div className="bg-white rounded-xl p-6 border border-zinc-200 space-y-4 animate-pulse">
-            <div className="h-4 bg-zinc-200 rounded w-1/3" />
-            <div className="h-6 bg-zinc-200 rounded w-2/3" />
+          <div className="bg-white rounded-xl p-6 border border-zinc-200 space-y-4">
+            <div className="h-4 bg-zinc-100 rounded w-1/3" />
+            <div className="h-6 bg-zinc-100 rounded w-2/3" />
             <div className="h-20 bg-zinc-100 rounded" />
-            <div className="h-4 bg-zinc-200 rounded w-1/2" />
+            <div className="h-4 bg-zinc-100 rounded w-1/2" />
           </div>
         )}
 
         {/* Error message */}
         {error && (
-          <div role="alert" className="mb-6 p-3.5 rounded-lg bg-zinc-100 border border-zinc-400 text-zinc-900 text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-            <AlertCircle size={15} className="shrink-0 text-zinc-900" />
+          <div role="alert" className="mb-6 p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
+            <AlertCircle size={15} strokeWidth={1.5} className="shrink-0 text-red-600" />
             <span>{error}</span>
           </div>
         )}
 
         {/* Result Card */}
         {aspiration && (
-          <div className="bg-white rounded-xl p-6 border border-zinc-200 space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <div className="bg-white rounded-xl p-6 border border-zinc-200 space-y-5">
             {/* Header info */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-zinc-200">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-xs font-semibold text-[#004A6B] bg-[#BFD8E3]/35 px-2 py-0.5 rounded border border-[#8CB9CC]/50">
+                <span className="font-mono text-xs font-semibold text-[#004A6B] bg-[#F0F7FA] px-2 py-0.5 rounded border border-[#BFD8E3]">
                   {aspiration.ticket_code}
                 </span>
-                <span className="text-xs text-zinc-700 px-2 py-0.5 rounded border border-slate-200 bg-slate-50 font-medium">
+                <span className="text-xs text-zinc-700 px-2 py-0.5 rounded border border-zinc-200 bg-zinc-50 font-medium">
                   {targetMeta?.label || aspiration.target_level}
                 </span>
-                <span className="text-xs text-zinc-700 px-2 py-0.5 rounded bg-slate-50 border border-slate-200 font-medium">
+                <span className="text-xs text-zinc-700 px-2 py-0.5 rounded bg-zinc-50 border border-zinc-200 font-medium">
                   {aspiration.category?.category_name}
                 </span>
               </div>
@@ -161,7 +161,7 @@ function LacakStatusContent() {
                 {aspiration.title}
               </h2>
               <div className="mt-2 flex items-center gap-1.5 text-xs text-zinc-500 font-mono">
-                <Calendar size={13} className="text-zinc-400" />
+                <Calendar size={13} strokeWidth={1.5} className="text-zinc-400" />
                 <span>Diajukan pada {formatDateTime(aspiration.created_at)}</span>
               </div>
             </div>
@@ -174,7 +174,7 @@ function LacakStatusContent() {
             {/* Lampiran Bukti */}
             {aspiration.attachments && aspiration.attachments.length > 0 && (
               <div>
-                <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-2">
+                <span className="text-xs font-mono text-zinc-500 block mb-2">
                   Lampiran bukti ({aspiration.attachments.length} berkas)
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -186,9 +186,9 @@ function LacakStatusContent() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-medium border border-zinc-200 transition-colors"
                     >
-                      <FileText size={13} />
+                      <FileText size={13} strokeWidth={1.5} />
                       <span className="max-w-[200px] truncate">{att.file_name}</span>
-                      <ExternalLink size={11} className="text-zinc-400" />
+                      <ExternalLink size={11} strokeWidth={1.5} className="text-zinc-400" />
                     </a>
                   ))}
                 </div>
@@ -198,8 +198,8 @@ function LacakStatusContent() {
             {/* Google Drive Link */}
             {aspiration.drive_link && (
               <div>
-                <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-2">
-                  Tautan Bukti Google Drive / Cloud
+                <span className="text-xs font-mono text-zinc-500 block mb-2">
+                  Tautan bukti Google Drive / Cloud
                 </span>
                 <a
                   href={aspiration.drive_link}
@@ -207,16 +207,16 @@ function LacakStatusContent() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-zinc-900 text-xs font-medium border border-zinc-200 transition-colors group"
                 >
-                  <LinkIcon size={13} className="text-zinc-500 group-hover:text-zinc-950" />
+                  <LinkIcon size={13} strokeWidth={1.5} className="text-zinc-500 group-hover:text-zinc-950" />
                   <span className="max-w-[260px] sm:max-w-md truncate">{aspiration.drive_link}</span>
-                  <ExternalLink size={11} className="text-zinc-400" />
+                  <ExternalLink size={11} strokeWidth={1.5} className="text-zinc-400" />
                 </a>
               </div>
             )}
 
             {/* Timeline */}
             <div className="pt-4 border-t border-zinc-200">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-4">
+              <span className="text-xs font-mono text-zinc-500 block mb-4">
                 Perjalanan progres penanganan
               </span>
               <Timeline

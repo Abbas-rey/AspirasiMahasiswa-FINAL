@@ -260,11 +260,11 @@ function AjukanAspirasiForm() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Header */}
-      <div className="border border-zinc-200 bg-white rounded-xl p-6 mb-6">
-        <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-1">
-          Formulir Pengaduan Mahasiswa
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* Header + Integrated Step Indicator */}
+      <div className="border border-zinc-200 bg-white rounded-xl p-5 sm:p-6 mb-5">
+        <span className="text-xs font-mono text-[#004A6B] block mb-1 font-medium">
+          Formulir pengaduan mahasiswa
         </span>
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
           Ajukan Aspirasi Baru
@@ -272,11 +272,9 @@ function AjukanAspirasiForm() {
         <p className="text-sm text-zinc-600 mt-1 max-w-xl">
           Sampaikan keluhan, kritik, atau saran konstruktif dengan format terstruktur, bukti pendukung, dan perlindungan privasi transparan maupun anonim.
         </p>
-      </div>
 
-      {/* Step Indicator - Ringkas 2 Langkah */}
-      <div className="bg-white rounded-xl p-4 border border-zinc-200 mb-6">
-        <div className="grid grid-cols-2 gap-3 text-xs">
+        {/* Step Indicator - Ringkas 2 Langkah */}
+        <div className="mt-5 pt-4 border-t border-zinc-100 grid grid-cols-2 gap-3 text-xs">
           {[
             { num: 1, label: 'Mode & Kategori' },
             { num: 2, label: 'Detail & Bukti Aspirasi' },
@@ -287,24 +285,24 @@ function AjukanAspirasiForm() {
             return (
               <div
                 key={s.num}
-                className={`p-3 rounded-lg border transition-colors flex items-center gap-2.5 ${
+                className={`p-2.5 px-3 rounded-lg border transition-colors flex items-center gap-2.5 ${
                   isActive
-                    ? 'border-[#00638E] bg-[#00638E] text-white shadow-xs'
+                    ? 'border-[#004A6B] bg-[#004A6B] text-white'
                     : isCompleted
-                    ? 'border-[#8CB9CC]/50 bg-[#BFD8E3]/30 text-[#004A6B]'
+                    ? 'border-[#BFD8E3] bg-[#F0F7FA] text-[#004A6B]'
                     : 'border-zinc-200 bg-zinc-50 text-zinc-500'
                 }`}
               >
                 <span
                   className={`w-5 h-5 rounded flex items-center justify-center font-mono text-xs font-medium shrink-0 ${
                     isActive
-                      ? 'bg-white text-[#00638E]'
+                      ? 'bg-white text-[#004A6B]'
                       : isCompleted
-                      ? 'bg-[#00638E] text-white'
+                      ? 'bg-[#004A6B] text-white'
                       : 'bg-zinc-200 text-zinc-500'
                   }`}
                 >
-                  {isCompleted ? <CheckCircle2 size={13} /> : s.num}
+                  {isCompleted ? <CheckCircle2 size={13} strokeWidth={1.5} /> : s.num}
                 </span>
                 <span className="truncate font-medium">{s.label}</span>
               </div>
@@ -318,11 +316,11 @@ function AjukanAspirasiForm() {
         <div
           ref={errorRef}
           role="alert"
-          className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-950 text-xs flex items-start gap-3 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200"
+          className="mb-5 p-4 rounded-xl bg-red-50 border border-red-200 text-red-950 text-xs flex items-start gap-3"
         >
-          <AlertCircle size={16} className="shrink-0 text-red-600 mt-0.5" />
+          <AlertCircle size={16} strokeWidth={1.5} className="shrink-0 text-red-600 mt-0.5" />
           <div className="flex-1">
-            <p className="font-semibold text-red-950">Perhatian / Kendala Pengajuan:</p>
+            <p className="font-semibold text-red-950">Perhatian / Kendala Pengajuan</p>
             <p className="mt-0.5 text-red-800 leading-relaxed">{error}</p>
           </div>
         </div>
@@ -330,11 +328,11 @@ function AjukanAspirasiForm() {
 
       {/* STEP 1: Mode Pengirim, Tujuan & Kategori */}
       {step === 1 && (
-        <div className="space-y-6 bg-white rounded-xl p-6 border border-zinc-200 animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div className="space-y-5 bg-white rounded-xl p-5 sm:p-6 border border-zinc-200">
           {/* Sub-section 1: Mode Identitas */}
           <div>
-            <span className="text-xs font-mono text-zinc-800 font-bold uppercase tracking-wider block mb-2.5">
-              1. Pilih mode privasi pengirim
+            <span className="text-xs font-mono text-zinc-800 font-semibold block mb-2.5">
+              1. Mode privasi pengirim
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Mode privasi pengirim">
               <div
@@ -345,17 +343,17 @@ function AjukanAspirasiForm() {
                 onKeyDown={(e) => handleChoiceKey(e, () => setIsAnonymous(false))}
                 className={`p-4 rounded-lg border transition-colors cursor-pointer ${
                   !isAnonymous
-                    ? 'border-[#00638E] bg-[#BFD8E3]/15 ring-1 ring-[#00638E]'
-                    : 'border-zinc-300 hover:border-[#00638E]/50 bg-white'
+                    ? 'border-[#004A6B] bg-[#F0F7FA] ring-1 ring-[#004A6B]'
+                    : 'border-zinc-300 hover:border-[#004A6B]/50 bg-white'
                 }`}
               >
                 <div className="flex items-center gap-2.5 mb-2">
-                  <div className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors ${!isAnonymous ? 'bg-[#00638E] text-white shadow-xs' : 'bg-zinc-100 text-zinc-700'}`}>
-                    <UserCheck size={16} />
+                  <div className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors ${!isAnonymous ? 'bg-[#004A6B] text-white' : 'bg-zinc-100 text-zinc-700'}`}>
+                    <UserCheck size={16} strokeWidth={1.5} />
                   </div>
                   <div>
                     <h3 className="text-xs font-semibold text-zinc-950">Pakai Nama Saya</h3>
-                    <span className="text-[10px] font-mono text-[#004A6B] font-semibold">Transparan</span>
+                    <span className="text-xs font-mono text-[#004A6B] font-medium">Transparan</span>
                   </div>
                 </div>
                 <p className="text-xs text-zinc-700 leading-relaxed">
@@ -371,17 +369,17 @@ function AjukanAspirasiForm() {
                 onKeyDown={(e) => handleChoiceKey(e, () => setIsAnonymous(true))}
                 className={`p-4 rounded-lg border transition-colors cursor-pointer ${
                   isAnonymous
-                    ? 'border-[#00638E] bg-[#BFD8E3]/15 ring-1 ring-[#00638E]'
-                    : 'border-zinc-300 hover:border-[#00638E]/50 bg-white'
+                    ? 'border-[#004A6B] bg-[#F0F7FA] ring-1 ring-[#004A6B]'
+                    : 'border-zinc-300 hover:border-[#004A6B]/50 bg-white'
                 }`}
               >
                 <div className="flex items-center gap-2.5 mb-2">
-                  <div className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors ${isAnonymous ? 'bg-[#00638E] text-white shadow-xs' : 'bg-zinc-100 text-zinc-700'}`}>
-                    <EyeOff size={16} />
+                  <div className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors ${isAnonymous ? 'bg-[#004A6B] text-white' : 'bg-zinc-100 text-zinc-700'}`}>
+                    <EyeOff size={16} strokeWidth={1.5} />
                   </div>
                   <div>
                     <h3 className="text-xs font-semibold text-zinc-950">Kirim Anonim</h3>
-                    <span className="text-[10px] font-mono text-[#004A6B] font-semibold">Privasi 100%</span>
+                    <span className="text-xs font-mono text-[#004A6B] font-medium">Privasi 100%</span>
                   </div>
                 </div>
                 <p className="text-xs text-zinc-700 leading-relaxed">
@@ -393,7 +391,7 @@ function AjukanAspirasiForm() {
 
           {/* Sub-section 2: Tingkat Penanganan */}
           <div>
-            <span className="text-xs font-mono text-zinc-800 font-bold uppercase tracking-wider block mb-2.5">
+            <span className="text-xs font-mono text-zinc-800 font-semibold block mb-2.5">
               2. Tingkat penanganan tujuan
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Tingkat penanganan tujuan">
@@ -424,13 +422,13 @@ function AjukanAspirasiForm() {
                   tabIndex={0}
                   onClick={() => setTargetLevel(t.id as any)}
                   onKeyDown={(e) => handleChoiceKey(e, () => setTargetLevel(t.id as any))}
-                  className={`p-3.5 rounded-lg border transition-colors cursor-pointer text-center ${
+                  className={`p-3.5 rounded-lg border transition-colors cursor-pointer text-left ${
                     targetLevel === t.id
-                      ? 'border-[#00638E] bg-[#BFD8E3]/15 ring-1 ring-[#00638E]'
-                      : 'border-zinc-300 hover:border-[#00638E]/50 bg-white'
+                      ? 'border-[#004A6B] bg-[#F0F7FA] ring-1 ring-[#004A6B]'
+                      : 'border-zinc-300 hover:border-[#004A6B]/50 bg-white'
                   }`}
                 >
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${targetLevel === t.id ? 'text-[#004A6B] bg-[#BFD8E3]/40 border-[#8CB9CC]/50 font-semibold' : 'text-zinc-700 bg-zinc-100 border-zinc-300 font-medium'}`}>
+                  <span className={`inline-block text-xs font-mono px-2 py-0.5 rounded border ${targetLevel === t.id ? 'text-[#004A6B] bg-[#BFD8E3]/40 border-[#8CB9CC]/60 font-semibold' : 'text-zinc-700 bg-zinc-100 border-zinc-300 font-medium'}`}>
                     {t.badge}
                   </span>
                   <h4 className="text-xs font-semibold text-zinc-950 mt-2">{t.title}</h4>
@@ -442,10 +440,10 @@ function AjukanAspirasiForm() {
 
           {/* Sub-section 3: Kategori Aspirasi */}
           <div>
-            <span className="text-xs font-mono text-zinc-800 font-bold uppercase tracking-wider block mb-2.5">
+            <span className="text-xs font-mono text-zinc-800 font-semibold block mb-2.5">
               3. Kategori aspirasi
             </span>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Kategori aspirasi">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Kategori aspirasi">
               {categoriesList.map((cat) => {
                 const isSelected = categoryId === cat.id;
                 return (
@@ -458,14 +456,14 @@ function AjukanAspirasiForm() {
                     onKeyDown={(e) => handleChoiceKey(e, () => setCategoryId(cat.id))}
                     className={`p-3.5 rounded-lg border transition-colors cursor-pointer ${
                       isSelected
-                        ? 'border-[#00638E] bg-[#BFD8E3]/15 ring-1 ring-[#00638E]'
-                        : 'border-zinc-300 hover:border-[#00638E]/50 bg-white'
+                        ? 'border-[#004A6B] bg-[#F0F7FA] ring-1 ring-[#004A6B]'
+                        : 'border-zinc-300 hover:border-[#004A6B]/50 bg-white'
                     }`}
                   >
-                    <h4 className={`text-xs mb-1 ${isSelected ? 'text-[#004A6B] font-bold' : 'text-zinc-950 font-semibold'}`}>
+                    <h4 className={`text-xs mb-1 font-semibold ${isSelected ? 'text-[#004A6B]' : 'text-zinc-950'}`}>
                       {cat.category_name}
                     </h4>
-                    <p className="text-xs text-zinc-600 leading-snug line-clamp-2">
+                    <p className="text-xs text-zinc-600 leading-snug">
                       {cat.description || 'Topik terkait'}
                     </p>
                   </div>
@@ -474,14 +472,14 @@ function AjukanAspirasiForm() {
             </div>
           </div>
 
-          <div className="pt-2 flex justify-end">
+          <div className="pt-1 flex justify-end">
             <button
               type="button"
               onClick={handleNext}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#00638E] hover:bg-[#004A6B] text-white text-xs font-semibold transition-colors shadow-xs"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white text-xs font-semibold transition-colors"
             >
               <span>Lanjut ke detail & bukti</span>
-              <ArrowRight size={14} />
+              <ArrowRight size={14} strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -489,10 +487,10 @@ function AjukanAspirasiForm() {
 
       {/* STEP 2: Detail Kejadian, Bukti Pendukung (File + Google Drive), & Konfirmasi Kirim */}
       {step === 2 && (
-        <form noValidate onSubmit={handleSubmit} className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <form noValidate onSubmit={handleSubmit} className="space-y-6">
           {/* Detail Kejadian Card */}
           <div className="space-y-5 bg-white rounded-xl p-6 border border-zinc-200">
-            <span className="text-xs font-mono text-zinc-800 font-bold uppercase tracking-wider block">
+            <span className="text-xs font-mono text-zinc-800 font-semibold block">
               1. Isi dan uraian aspirasi
             </span>
 
@@ -518,15 +516,15 @@ function AjukanAspirasiForm() {
                   }
                 }}
                 placeholder="Contoh: AC di Ruang Lab Komputer 3 Rusak dan Panas"
-                className={`w-full px-3.5 py-2.5 rounded-lg border text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none transition-colors ${
+                className={`w-full px-3.5 py-2.5 rounded-lg border text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none transition-colors ${
                   fieldErrors.title
                     ? 'border-red-500 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-500'
-                    : 'border-zinc-300 focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30'
+                    : 'border-zinc-300 focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30'
                 }`}
               />
               {fieldErrors.title && (
                 <p id="asp-title-error" className="mt-1.5 text-xs text-red-700 flex items-center gap-1 font-semibold">
-                  <AlertCircle size={13} className="shrink-0 text-red-600" />
+                  <AlertCircle size={13} strokeWidth={1.5} className="shrink-0 text-red-600" />
                   <span>{fieldErrors.title}</span>
                 </p>
               )}
@@ -553,16 +551,16 @@ function AjukanAspirasiForm() {
                     setFieldErrors((prev) => ({ ...prev, description: undefined }));
                   }
                 }}
-                placeholder="Ceritakan kejadian, kronologi, dampak terhadap proses belajar, atau saran konkrit yang diharapkan..."
-                className={`w-full px-3.5 py-2.5 rounded-lg border text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none transition-colors resize-y leading-relaxed ${
+                placeholder="Ceritakan kejadian, kronologi, dampak terhadap proses belajar, atau saran konkrit yang diharapkan"
+                className={`w-full px-3.5 py-2.5 rounded-lg border text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none transition-colors resize-y leading-relaxed ${
                   fieldErrors.description
                     ? 'border-red-500 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-500'
-                    : 'border-zinc-300 focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30'
+                    : 'border-zinc-300 focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30'
                 }`}
               />
               {fieldErrors.description && (
                 <p id="asp-description-error" className="mt-1.5 text-xs text-red-700 flex items-center gap-1 font-semibold">
-                  <AlertCircle size={13} className="shrink-0 text-red-600" />
+                  <AlertCircle size={13} strokeWidth={1.5} className="shrink-0 text-red-600" />
                   <span>{fieldErrors.description}</span>
                 </p>
               )}
@@ -574,7 +572,7 @@ function AjukanAspirasiForm() {
                   Tanggal kejadian <span className="text-red-600 font-bold">*</span>
                 </label>
                 <div className="relative">
-                  <Calendar size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                  <Calendar size={15} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                   <input
                     id="asp-incident-date"
                     type="date"
@@ -590,13 +588,13 @@ function AjukanAspirasiForm() {
                     className={`w-full pl-9 pr-3 py-2.5 rounded-lg border text-xs font-medium text-zinc-900 focus:outline-none transition-colors ${
                       fieldErrors.incidentDate
                         ? 'border-red-500 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-500'
-                        : 'border-zinc-300 focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30'
+                        : 'border-zinc-300 focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30'
                     }`}
                   />
                 </div>
                 {fieldErrors.incidentDate && (
                   <p id="asp-date-error" className="mt-1.5 text-xs text-red-700 flex items-center gap-1 font-semibold">
-                    <AlertCircle size={13} className="shrink-0 text-red-600" />
+                    <AlertCircle size={13} strokeWidth={1.5} className="shrink-0 text-red-600" />
                     <span>{fieldErrors.incidentDate}</span>
                   </p>
                 )}
@@ -607,14 +605,14 @@ function AjukanAspirasiForm() {
                   Waktu kejadian <span className="text-zinc-600 font-normal">(opsional)</span>
                 </label>
                 <div className="relative">
-                  <Clock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                  <Clock size={15} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                   <input
                     id="asp-incident-time"
                     type="text"
                     value={incidentTime}
                     onChange={(e) => setIncidentTime(e.target.value)}
                     placeholder="Contoh: 13:30 WIB atau Siang Hari"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30 transition-colors"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 transition-colors"
                   />
                 </div>
               </div>
@@ -623,16 +621,16 @@ function AjukanAspirasiForm() {
 
           {/* Bukti Pendukung Card: Upload File (Maks 5, 10MB) + Link Google Drive */}
           <div className="space-y-4 bg-white rounded-xl p-6 border border-zinc-200">
-            <div className="flex items-center justify-between">
+            <div className="flex items-start justify-between gap-4">
               <div>
-                <span className="text-xs font-mono text-zinc-800 font-bold uppercase tracking-wider block mb-0.5">
-                  2. Bukti pendukung aspirasi <span className="text-zinc-600 font-medium lowercase">(opsional)</span>
+                <span className="text-xs font-mono text-zinc-800 font-semibold block mb-0.5">
+                  2. Bukti pendukung aspirasi <span className="text-zinc-500 font-normal">(opsional)</span>
                 </span>
                 <p className="text-xs text-zinc-700 font-medium">
                   Unggah berkas foto/dokumen (maksimal 5 file, maks 10MB per file) atau cantumkan tautan Google Drive.
                 </p>
               </div>
-              <span className="text-xs font-mono text-[#004A6B] bg-[#BFD8E3]/35 px-2.5 py-1 rounded-md border border-[#8CB9CC]/50 font-bold">
+              <span className="text-xs font-mono text-[#004A6B] bg-[#F0F7FA] px-2.5 py-1 rounded-md border border-[#BFD8E3] font-semibold shrink-0 whitespace-nowrap">
                 {selectedFiles.length}/{MAX_FILES} file
               </span>
             </div>
@@ -657,11 +655,11 @@ function AjukanAspirasiForm() {
                 }}
                 className={`border-2 border-dashed rounded-lg p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${
                   isDragging
-                    ? 'border-[#00638E] bg-[#BFD8E3]/15 ring-2 ring-[#00638E]/30'
-                    : 'border-zinc-300 hover:border-[#00638E] bg-zinc-50/70'
+                    ? 'border-[#004A6B] bg-[#F0F7FA] ring-2 ring-[#004A6B]/30'
+                    : 'border-zinc-300 hover:border-[#004A6B] bg-zinc-50/70'
                 }`}
               >
-                <UploadCloud size={26} className={`mb-1.5 transition-colors ${isDragging ? 'text-[#00638E]' : 'text-zinc-600'}`} />
+                <UploadCloud size={24} strokeWidth={1.5} className={`mb-1.5 transition-colors ${isDragging ? 'text-[#004A6B]' : 'text-zinc-600'}`} />
                 <span className="text-xs font-semibold text-zinc-900">
                   {isDragging ? 'Lepaskan berkas di sini' : 'Pilih berkas bukti atau seret ke area ini'}
                 </span>
@@ -690,15 +688,15 @@ function AjukanAspirasiForm() {
                     className="p-3 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-between"
                   >
                     <div className="flex items-center gap-2.5 overflow-hidden">
-                      <div className="w-7 h-7 rounded bg-[#BFD8E3]/40 text-[#00638E] flex items-center justify-center shrink-0">
-                        <FileText size={15} />
+                      <div className="w-7 h-7 rounded bg-[#F0F7FA] text-[#004A6B] flex items-center justify-center shrink-0">
+                        <FileText size={15} strokeWidth={1.5} />
                       </div>
                       <div className="truncate">
                         <p className="text-xs font-semibold text-zinc-950 truncate max-w-xs sm:max-w-md">
                           {file.name}
                         </p>
                         <p className="text-xs font-mono text-zinc-700 font-medium">
-                          {(file.size / (1024 * 1024)).toFixed(2)} MB • {file.type || 'dokumen'}
+                          {(file.size / (1024 * 1024)).toFixed(2)} MB · {file.type || 'dokumen'}
                         </p>
                       </div>
                     </div>
@@ -708,7 +706,7 @@ function AjukanAspirasiForm() {
                       title="Hapus berkas ini"
                       className="p-1.5 text-zinc-500 hover:text-red-600 rounded transition-colors shrink-0"
                     >
-                      <Trash2 size={15} />
+                      <Trash2 size={15} strokeWidth={1.5} />
                     </button>
                   </div>
                 ))}
@@ -721,18 +719,18 @@ function AjukanAspirasiForm() {
                 Tautan Google Drive / Cloud Storage <span className="text-zinc-600 font-normal">(opsional)</span>
               </label>
               <div className="relative">
-                <LinkIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                <LinkIcon size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                 <input
                   id="asp-drive-link"
                   type="url"
                   value={driveLink}
                   onChange={(e) => setDriveLink(e.target.value)}
-                  placeholder="https://drive.google.com/drive/folders/... atau tautan cloud lainnya"
-                  className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30 transition-colors"
+                  placeholder="https://drive.google.com/drive/folders/..."
+                  className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 transition-colors"
                 />
               </div>
               <p className="text-xs text-zinc-700 mt-1.5 leading-relaxed font-normal">
-                Gunakan jika Anda ingin menyertakan lebih dari 5 bukti atau berkas berukuran besar. Pastikan izin akses tautan Google Drive disetel ke <em>&quot;Siapa saja yang memiliki tautan dapat melihat&quot;</em>.
+                Gunakan jika Anda ingin menyertakan lebih dari 5 bukti atau berkas berukuran besar. Pastikan izin akses tautan disetel ke <em>&quot;Siapa saja yang memiliki tautan dapat melihat&quot;</em>.
               </p>
             </div>
           </div>
@@ -745,7 +743,7 @@ function AjukanAspirasiForm() {
                 type="checkbox"
                 checked={isAgreed}
                 onChange={(e) => setIsAgreed(e.target.checked)}
-                className="mt-0.5 rounded border-zinc-300 accent-[#00638E] focus:ring-[#00638E] w-4 h-4 cursor-pointer"
+                className="mt-0.5 rounded border-zinc-300 accent-[#004A6B] focus:ring-[#004A6B] w-4 h-4 cursor-pointer"
               />
               <span className="text-xs text-zinc-900 font-medium leading-relaxed">
                 Saya menyatakan dengan sungguh-sungguh bahwa seluruh informasi dan bukti yang disampaikan adalah benar, objektif, dapat dipertanggungjawabkan, serta tidak memuat unsur fitnah di lingkungan civitas akademika UIN Syarif Hidayatullah Jakarta.
@@ -761,22 +759,22 @@ function AjukanAspirasiForm() {
               disabled={loading}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-zinc-200 text-zinc-700 text-xs font-medium hover:bg-zinc-50 transition-colors cursor-pointer"
             >
-              <ArrowLeft size={14} />
+              <ArrowLeft size={14} strokeWidth={1.5} />
               <span>Kembali</span>
             </button>
             <button
               type="submit"
               disabled={loading || !isAgreed}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#00638E] hover:bg-[#004A6B] text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed shadow-xs"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Mengirimkan aspirasi...</span>
+                  <span>Mengirimkan aspirasi</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 size={14} />
+                  <CheckCircle2 size={14} strokeWidth={1.5} />
                   <span>Kirim aspirasi sekarang</span>
                 </>
               )}

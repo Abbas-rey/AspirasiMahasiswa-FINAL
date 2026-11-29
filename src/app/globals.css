@@ -6,8 +6,8 @@
   :root {
     --background: #F8FAFC;
     --foreground: #141414;
-    --primary: #00638E;
-    --primary-dark: #004A6B;
+    --primary: #004A6B;
+    --primary-dark: #00364E;
     --azure-light: #BFD8E3;
     --azure-sky: #8CB9CC;
     --onyx: #141414;
@@ -24,7 +24,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #00638E;
+    outline: 2px solid #004A6B;
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -44,7 +44,7 @@
   border: 2px solid #F8FAFC;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #00638E;
+  background: #004A6B;
 }
 * {
   scrollbar-width: thin;
@@ -55,7 +55,7 @@
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -65,44 +65,11 @@
 
 .page-enter {
   /* fill backwards: transform dibuang setelah animasi agar modal position:fixed tetap relatif viewport */
-  animation: page-enter 650ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: page-enter 350ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .page-enter {
-    animation: none;
-  }
-}
-
-/* Gerak halus kolase hero: float beda fase, garis dash mengalir */
-@keyframes float-a {
-  0%, 100% { transform: translateY(0) rotate(-1deg); }
-  50% { transform: translateY(-7px) rotate(-1deg); }
-}
-@keyframes float-b {
-  0%, 100% { transform: translateY(0) rotate(1deg); }
-  50% { transform: translateY(-9px) rotate(1deg); }
-}
-@keyframes float-c {
-  0%, 100% { transform: translateY(0) rotate(2deg); }
-  50% { transform: translateY(-6px) rotate(2deg); }
-}
-@keyframes float-flat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-.float-a { animation: float-a 6s ease-in-out infinite; }
-.float-b { animation: float-b 7.5s ease-in-out infinite 0.8s; }
-.float-c { animation: float-c 6.8s ease-in-out infinite 1.6s; }
-.float-flat { animation: float-flat 8s ease-in-out infinite 0.4s; }
-
-@keyframes dash-flow {
-  to { stroke-dashoffset: -64; }
-}
-.dash-flow { animation: dash-flow 6s linear infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .float-a, .float-b, .float-c, .float-flat, .dash-flow {
     animation: none;
   }
 }

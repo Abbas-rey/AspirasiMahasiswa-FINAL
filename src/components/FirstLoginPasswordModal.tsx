@@ -109,19 +109,19 @@ export function FirstLoginPasswordModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div role="dialog" aria-modal="true" aria-labelledby="flm-title" className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-zinc-200 relative animate-in zoom-in-95 duration-200">
+      <div role="dialog" aria-modal="true" aria-labelledby="flm-title" className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-zinc-200 relative">
         <div className="text-center mb-5">
-          <h3 id="flm-title" className="text-lg font-bold text-zinc-950 tracking-tight">
+          <h3 id="flm-title" className="text-lg font-semibold text-zinc-950 tracking-tight">
             Perbarui Password Akun
           </h3>
-          <p className="text-xs text-zinc-700 mt-1 leading-relaxed font-medium">
-            Halo <span className="font-semibold text-zinc-950">{userName}</span>, akun Anda masih menggunakan default password sistem. Disarankan untuk menggantinya sekarang demi keamanan akun Anda.
+          <p className="text-xs text-zinc-700 mt-1 leading-relaxed font-normal">
+            Akun <span className="font-semibold text-zinc-950">{userName}</span> masih menggunakan password bawaan sistem. Disarankan memperbarui kata sandi demi keamanan akun Anda.
           </p>
         </div>
 
         {error && (
-          <div role="alert" className="mb-4 p-3 rounded-xl bg-zinc-100 border border-zinc-400 text-zinc-900 text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
-            <AlertCircle size={15} className="shrink-0 text-zinc-900" />
+          <div role="alert" className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
+            <AlertCircle size={15} strokeWidth={1.5} className="shrink-0 text-red-600" />
             <span>{error}</span>
           </div>
         )}
@@ -137,9 +137,9 @@ export function FirstLoginPasswordModal({
                 type={showPassword ? 'text' : 'password'}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Masukkan password baru..."
+                placeholder="Password baru"
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#00638E]/20 focus:border-[#00638E] transition pr-10"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#00638E]/20 focus:border-[#00638E] transition-colors pr-10"
               />
               <button
                 type="button"
@@ -147,29 +147,29 @@ export function FirstLoginPasswordModal({
                 aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-700"
               >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
               </button>
             </div>
           </div>
 
           {/* Real-time Checklist Criteria */}
           <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-xl space-y-1.5">
-            <span className="text-xs font-mono text-zinc-800 font-bold uppercase tracking-wider block mb-1">
-              Syarat Keamanan Password:
+            <span className="text-xs font-mono text-zinc-800 font-semibold block mb-1">
+              Syarat keamanan password
             </span>
             <div className="grid grid-cols-2 gap-x-2 gap-y-1">
               {criteria.map((c) => (
                 <div key={c.label} className="flex items-center gap-1.5 text-xs">
                   {c.valid ? (
                     <div className="w-3.5 h-3.5 rounded-full bg-[#BFD8E3]/60 text-[#004A6B] flex items-center justify-center shrink-0">
-                      <Check size={10} className="stroke-[3]" />
+                      <Check size={10} strokeWidth={2.5} />
                     </div>
                   ) : (
                     <div className="w-3.5 h-3.5 rounded-full bg-zinc-200 text-zinc-500 flex items-center justify-center shrink-0">
                       <span className="w-1 h-1 rounded-full bg-zinc-500" />
                     </div>
                   )}
-                  <span className={c.valid ? 'text-[#004A6B] font-bold' : 'text-zinc-700 font-medium'}>
+                  <span className={c.valid ? 'text-[#004A6B] font-semibold' : 'text-zinc-700 font-medium'}>
                     {c.label}
                   </span>
                 </div>
@@ -186,20 +186,20 @@ export function FirstLoginPasswordModal({
               type={showPassword ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Ketik ulang password baru..."
+              placeholder="Ketik ulang password baru"
               required
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#00638E]/20 focus:border-[#00638E] transition"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#00638E]/20 focus:border-[#00638E] transition-colors"
             />
             {confirmPassword.length > 0 && (
-              <p className={`text-[11px] mt-1 flex items-center gap-1 ${passwordsMatch ? 'text-emerald-700 font-medium' : 'text-red-600'}`}>
+              <p className={`text-xs mt-1 flex items-center gap-1 ${passwordsMatch ? 'text-emerald-700 font-medium' : 'text-red-600'}`}>
                 {passwordsMatch ? (
                   <>
-                    <Check size={12} className="text-emerald-700" />
+                    <Check size={12} strokeWidth={1.5} className="text-emerald-700" />
                     <span>Konfirmasi password sesuai</span>
                   </>
                 ) : (
                   <>
-                    <X size={12} className="text-red-500" />
+                    <X size={12} strokeWidth={1.5} className="text-red-500" />
                     <span>Konfirmasi password belum cocok</span>
                   </>
                 )}
@@ -209,19 +209,19 @@ export function FirstLoginPasswordModal({
 
           {/* Action Buttons: Simpan & Nanti */}
           <div className="pt-2 flex flex-col sm:flex-row items-center gap-2">
-            <button
+              <button
               type="submit"
               disabled={loading || !validation.isValid || !passwordsMatch}
-              className="w-full sm:flex-1 py-2.5 px-4 rounded-xl bg-[#00638E] hover:bg-[#004A6B] text-white text-xs font-semibold shadow-xs transition disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+              className="w-full sm:flex-1 py-2.5 px-4 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white text-xs font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Menyimpan...</span>
+                  <span>Menyimpan</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 size={14} />
+                  <CheckCircle2 size={14} strokeWidth={1.5} />
                   <span>Simpan Password</span>
                 </>
               )}
@@ -232,7 +232,7 @@ export function FirstLoginPasswordModal({
                 type="button"
                 onClick={handleSkip}
                 disabled={loading}
-                className="w-full sm:w-auto py-2.5 px-4 rounded-xl border border-zinc-300 hover:bg-zinc-100 text-zinc-700 hover:text-zinc-900 text-xs font-medium transition cursor-pointer"
+                className="w-full sm:w-auto py-2.5 px-4 rounded-lg border border-zinc-300 hover:bg-zinc-100 text-zinc-700 hover:text-zinc-900 text-xs font-medium transition-colors cursor-pointer"
               >
                 Nanti
               </button>

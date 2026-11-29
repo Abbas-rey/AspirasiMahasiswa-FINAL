@@ -68,15 +68,15 @@ export default function AjukanSuksesPage() {
 
   return (
     <div className="max-w-xl mx-auto px-4 sm:px-6 py-12">
-      <div className="bg-white rounded-xl p-6 sm:p-8 border border-zinc-200 text-center animate-in fade-in zoom-in-95 duration-500">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-zinc-200 text-center">
         {/* Success Icon */}
-        <div className="w-12 h-12 rounded-lg bg-[#BFD8E3]/35 text-[#00638E] border border-[#8CB9CC]/50 flex items-center justify-center mx-auto mb-4 shadow-xs">
-          <CheckCircle2 size={24} />
+        <div className="w-12 h-12 rounded-lg bg-[#F0F7FA] text-[#004A6B] border border-[#BFD8E3] flex items-center justify-center mx-auto mb-4">
+          <CheckCircle2 size={22} strokeWidth={1.5} />
         </div>
 
         {/* Heading */}
-        <span className="text-xs font-mono text-[#00638E] uppercase tracking-wider block mb-1 font-semibold">
-          Pengajuan Berhasil
+        <span className="text-xs font-mono text-[#004A6B] block mb-1 font-medium">
+          Pengajuan berhasil
         </span>
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
           Aspirasi Anda Telah Diterima
@@ -86,47 +86,47 @@ export default function AjukanSuksesPage() {
         </p>
 
         {/* Ticket Code Box */}
-        <div className="my-6 p-5 rounded-lg bg-[#BFD8E3]/20 border border-[#8CB9CC]/40 max-w-md mx-auto">
-          <span className="text-[11px] font-mono text-[#004A6B] uppercase tracking-wider block mb-2 font-semibold">
+        <div className="my-6 p-5 rounded-lg bg-[#F0F7FA] border border-[#BFD8E3] max-w-md mx-auto">
+          <span className="text-xs font-mono text-[#004A6B] block mb-2 font-medium">
             Kode pelacakan tiket
           </span>
           <div className="flex items-center justify-center gap-2.5">
-            <span className="font-mono text-xl sm:text-2xl font-bold text-[#004A6B] tracking-wider">
+            <span className="font-mono text-xl sm:text-2xl font-semibold text-[#004A6B] tracking-wide">
               {ticketCode}
             </span>
             <button
               onClick={handleCopy}
               title="Salin kode tiket"
               aria-label={copied ? 'Kode tiket tersalin' : 'Salin kode tiket'}
-              className="p-1.5 rounded-md bg-white border border-[#8CB9CC]/50 hover:bg-[#BFD8E3]/30 text-[#004A6B] transition-colors"
+              className="p-1.5 rounded-md bg-white border border-[#BFD8E3] hover:bg-[#E0EFF5] text-[#004A6B] transition-colors"
             >
-              {copied ? <Check size={14} className="text-emerald-700 font-bold" /> : <Copy size={14} />}
+              {copied ? <Check size={14} strokeWidth={1.5} className="text-emerald-700" /> : <Copy size={14} strokeWidth={1.5} />}
             </button>
           </div>
-          <p className="text-[11px] text-zinc-600 mt-2 font-mono" role="status" aria-live="polite">
+          <p className="text-xs text-zinc-600 mt-2 font-mono" role="status" aria-live="polite">
             {copied ? 'Kode tiket tersalin ke clipboard.' : 'Simpan kode ini untuk melacak status penanganan sewaktu-waktu.'}
           </p>
         </div>
 
         {/* Short Summary Card */}
         {loading ? (
-          <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 mb-6 max-w-md mx-auto space-y-2.5 animate-pulse">
+          <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 mb-6 max-w-md mx-auto space-y-2.5">
             <div className="h-3 bg-zinc-200 rounded w-3/4 mx-auto" />
             <div className="h-3 bg-zinc-200 rounded w-1/2 mx-auto" />
             <div className="h-3 bg-zinc-200 rounded w-2/3 mx-auto" />
           </div>
         ) : fetchError ? (
-          <div role="alert" className="p-4 rounded-lg bg-zinc-50 border border-zinc-300 mb-6 max-w-md mx-auto text-xs text-zinc-800 space-y-2.5">
+          <div role="alert" className="p-4 rounded-lg bg-red-50 border border-red-200 mb-6 max-w-md mx-auto text-xs text-red-900 space-y-2.5">
             <div className="flex items-start gap-2 text-left">
-              <AlertCircle size={15} className="shrink-0 text-zinc-600 mt-0.5" />
+              <AlertCircle size={15} strokeWidth={1.5} className="shrink-0 text-red-600 mt-0.5" />
               <span>{fetchError}</span>
             </div>
             <button
               type="button"
               onClick={loadDetail}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#004A6B] text-white text-xs font-medium hover:bg-[#00364E] transition-colors"
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={12} strokeWidth={1.5} />
               <span>Muat ulang ringkasan</span>
             </button>
           </div>

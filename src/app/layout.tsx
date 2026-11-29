@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import NextTopLoader from 'nextjs-toploader';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
@@ -8,6 +8,12 @@ import { SessionTimeoutManager } from '@/components/SessionTimeoutManager';
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-sans',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  variable: '--font-mono',
   display: 'swap',
 });
 
@@ -79,18 +85,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" data-scroll-behavior="smooth" className={`${inter.variable} scroll-smooth`}>
+    <html lang="id" data-scroll-behavior="smooth" className={`${inter.variable} ${jetbrainsMono.variable} scroll-smooth`}>
       <head>
         <link rel="image_src" href="https://aspirasimahasiswafstuinjakarta.vercel.app/og-banner.png" />
       </head>
-      <body className="min-h-screen bg-[#F8FAFC] text-[#141414] font-sans antialiased flex flex-col selection:bg-[#00638E] selection:text-white">
+      <body className="min-h-screen bg-[#F8FAFC] text-[#141414] font-sans antialiased flex flex-col selection:bg-[#004A6B] selection:text-white">
         <NextTopLoader
-          color="#00638E"
-          height={2.5}
+          color="#004A6B"
+          height={2}
           showSpinner={false}
-          shadow="0 0 10px #00638E,0 0 5px #004A6B"
-          speed={350}
-          crawlSpeed={250}
+          shadow="none"
+          speed={300}
+          crawlSpeed={200}
           zIndex={1600}
         />
         <SessionTimeoutManager />

@@ -159,41 +159,41 @@ export default function AkademisiAspirasiDetailPage() {
             {/* Info Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-5 p-3.5 rounded-lg bg-zinc-50 border border-zinc-200 text-xs">
               <div>
-                <span className="text-zinc-400 block text-[10px] uppercase font-mono mb-1">
+                <span className="text-zinc-500 block text-xs font-mono mb-1">
                   Pelapor
                 </span>
                 {aspiration.is_anonymous ? (
                   <span className="inline-flex items-center gap-1 text-zinc-700 font-medium">
-                    <EyeOff size={12} />
+                    <EyeOff size={12} strokeWidth={1.5} />
                     <span>Mahasiswa (Anonim)</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-zinc-900 font-medium">
-                    <UserCheck size={12} />
+                    <UserCheck size={12} strokeWidth={1.5} />
                     <span>{aspiration.user?.name}</span>
                   </span>
                 )}
                 {!aspiration.is_anonymous && (
-                  <span className="block font-mono text-[11px] text-zinc-500 mt-0.5">
+                  <span className="block font-mono text-xs text-zinc-500 mt-0.5">
                     NIM: {aspiration.user?.nim_nip}
                   </span>
                 )}
               </div>
 
               <div>
-                <span className="text-zinc-400 block text-[10px] uppercase font-mono mb-1">
+                <span className="text-zinc-500 block text-xs font-mono mb-1">
                   Waktu kejadian
                 </span>
                 <span className="font-medium text-zinc-900">
                   {formatDate(aspiration.incident_date)}
                 </span>
-                <span className="block text-[11px] font-mono text-zinc-500 mt-0.5">
+                <span className="block text-xs font-mono text-zinc-500 mt-0.5">
                   {aspiration.incident_time}
                 </span>
               </div>
 
               <div>
-                <span className="text-zinc-400 block text-[10px] uppercase font-mono mb-1">
+                <span className="text-zinc-500 block text-xs font-mono mb-1">
                   Waktu masuk sistem
                 </span>
                 <span className="font-medium text-zinc-900 font-mono">
@@ -205,16 +205,16 @@ export default function AkademisiAspirasiDetailPage() {
             {/* Privacy notice if anonymous */}
             {aspiration.is_anonymous && (
               <div className="mb-5 p-3 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 text-xs flex items-center gap-2">
-                <ShieldAlert size={15} className="shrink-0 text-zinc-500" />
+                <ShieldAlert size={15} strokeWidth={1.5} className="shrink-0 text-zinc-500" />
                 <span>
-                  <strong>Aturan Privasi:</strong> Laporan ini dikirim dalam mode Anonim. Identitas asli mahasiswa dilindungi sistem.
+                  <strong className="font-semibold">Aturan Privasi:</strong> Laporan ini dikirim dalam mode Anonim. Identitas asli mahasiswa dilindungi sistem.
                 </span>
               </div>
             )}
 
             {/* Description */}
             <div className="space-y-2">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block">
+              <span className="text-xs font-mono text-zinc-500 block">
                 Uraian lengkap kejadian
               </span>
               <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 text-xs text-zinc-800 leading-relaxed whitespace-pre-wrap">
@@ -225,7 +225,7 @@ export default function AkademisiAspirasiDetailPage() {
             {/* Attachments */}
             {aspiration.attachments && aspiration.attachments.length > 0 && (
               <div className="mt-5 pt-5 border-t border-zinc-200">
-                <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-2">
+                <span className="text-xs font-mono text-zinc-500 block mb-2">
                   Bukti pendukung terlampir ({aspiration.attachments.length} berkas)
                 </span>
                 <div className="space-y-2">
@@ -239,18 +239,18 @@ export default function AkademisiAspirasiDetailPage() {
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-600 flex items-center justify-center">
-                          <FileText size={14} />
+                          <FileText size={14} strokeWidth={1.5} />
                         </div>
                         <div>
                           <p className="text-xs font-medium text-zinc-900 group-hover:text-zinc-700">
                             {att.file_name}
                           </p>
-                          <p className="text-[10px] font-mono text-zinc-500">
-                            {(att.file_size / (1024 * 1024)).toFixed(2)} MB • {att.file_type}
+                          <p className="text-xs font-mono text-zinc-500">
+                            {(att.file_size / (1024 * 1024)).toFixed(2)} MB · {att.file_type}
                           </p>
                         </div>
                       </div>
-                      <ExternalLink size={13} className="text-zinc-400 group-hover:text-zinc-800" />
+                      <ExternalLink size={13} strokeWidth={1.5} className="text-zinc-400 group-hover:text-zinc-800" />
                     </a>
                   ))}
                 </div>
@@ -260,8 +260,8 @@ export default function AkademisiAspirasiDetailPage() {
             {/* Google Drive / Cloud Link */}
             {aspiration.drive_link && (
               <div className="mt-5 pt-5 border-t border-zinc-200">
-                <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-2">
-                  Tautan Bukti Eksternal (Google Drive / Cloud)
+                <span className="text-xs font-mono text-zinc-500 block mb-2">
+                  Tautan bukti eksternal (Google Drive / Cloud)
                 </span>
                 <a
                   href={aspiration.drive_link}
@@ -270,19 +270,19 @@ export default function AkademisiAspirasiDetailPage() {
                   className="p-3 rounded-lg bg-zinc-50 border border-zinc-200 hover:border-zinc-400 flex items-center justify-between transition-colors group"
                 >
                   <div className="flex items-center gap-2.5 overflow-hidden">
-                    <div className="w-7 h-7 rounded-md bg-zinc-900 text-white flex items-center justify-center shrink-0">
-                      <LinkIcon size={14} />
+                    <div className="w-7 h-7 rounded-md bg-[#00638E] text-white flex items-center justify-center shrink-0">
+                      <LinkIcon size={14} strokeWidth={1.5} />
                     </div>
                     <div className="truncate">
                       <p className="text-xs font-medium text-zinc-900 group-hover:underline truncate max-w-xs sm:max-w-md">
                         {aspiration.drive_link}
                       </p>
-                      <p className="text-[10px] font-mono text-zinc-500">
+                      <p className="text-xs font-mono text-zinc-500">
                         Buka tautan bukti di tab baru
                       </p>
                     </div>
                   </div>
-                  <ExternalLink size={13} className="text-zinc-400 group-hover:text-zinc-800 shrink-0" />
+                  <ExternalLink size={13} strokeWidth={1.5} className="text-zinc-400 group-hover:text-zinc-800 shrink-0" />
                 </a>
               </div>
             )}
@@ -293,13 +293,13 @@ export default function AkademisiAspirasiDetailPage() {
         <div className="lg:col-span-5 space-y-6">
           {/* Card Perbarui Status & Tanggapan Resmi */}
           <div className="bg-white rounded-xl p-6 border border-zinc-200">
-            <span className="text-xs font-mono text-zinc-800 font-bold uppercase tracking-wider block mb-4">
+            <span className="text-xs font-mono text-zinc-800 font-semibold block mb-4">
               Tindak lanjut & tanggapan
             </span>
 
             {updateSuccess && (
-              <div className="mb-4 p-3 rounded-lg bg-zinc-100 border border-zinc-300 text-zinc-900 text-xs flex items-center gap-2">
-                <CheckCircle2 size={15} className="shrink-0 text-zinc-700" />
+              <div className="mb-4 p-3 rounded-lg bg-[#F0F7FA] border border-[#BFD8E3] text-[#004A6B] text-xs flex items-center gap-2">
+                <CheckCircle2 size={15} strokeWidth={1.5} className="shrink-0 text-[#00638E]" />
                 <span>Pembaruan status dan tanggapan berhasil disimpan.</span>
               </div>
             )}
@@ -337,13 +337,13 @@ export default function AkademisiAspirasiDetailPage() {
               <button
                 type="submit"
                 disabled={updateLoading}
-                className="w-full py-2.5 px-4 rounded-lg bg-[#00638E] hover:bg-[#004A6B] text-white text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {updateLoading ? (
-                  <span>Menyimpan...</span>
+                  <span>Menyimpan</span>
                 ) : (
                   <>
-                    <CheckCircle2 size={14} />
+                    <CheckCircle2 size={14} strokeWidth={1.5} />
                     <span>Simpan pembaruan</span>
                   </>
                 )}
@@ -353,7 +353,7 @@ export default function AkademisiAspirasiDetailPage() {
 
           {/* Card Perjalanan Aspirasi (Vertical Chronological Timeline) */}
           <div className="bg-white rounded-xl p-6 border border-zinc-200">
-            <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-5">
+            <span className="text-xs font-mono text-zinc-500 block mb-5">
               Perjalanan aspirasi
             </span>
 

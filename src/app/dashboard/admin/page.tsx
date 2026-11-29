@@ -219,11 +219,11 @@ export default function AdminDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Top Header - Clean Monochrome */}
+      {/* Top Header */}
       <div className="border border-zinc-200 bg-white rounded-xl p-6 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-1">
-            Dasbor Admin
+          <span className="text-xs font-mono text-[#004A6B] block mb-1 font-medium">
+            Dasbor admin
           </span>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
             Administrasi Sistem
@@ -238,8 +238,8 @@ export default function AdminDashboard() {
             onClick={() => setActiveTab('stats')}
             className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'stats'
-                ? 'bg-[#00638E] text-white shadow-xs'
-                : 'text-zinc-600 hover:text-[#00638E]'
+                ? 'bg-[#004A6B] text-white'
+                : 'text-zinc-600 hover:text-[#004A6B]'
             }`}
           >
             Statistik sistem
@@ -248,8 +248,8 @@ export default function AdminDashboard() {
             onClick={() => setActiveTab('users')}
             className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'users'
-                ? 'bg-[#00638E] text-white shadow-xs'
-                : 'text-zinc-600 hover:text-[#00638E]'
+                ? 'bg-[#004A6B] text-white'
+                : 'text-zinc-600 hover:text-[#004A6B]'
             }`}
           >
             Manajemen pengguna
@@ -262,26 +262,26 @@ export default function AdminDashboard() {
         <div
           role={actionNotice.type === 'error' ? 'alert' : 'status'}
           aria-live="polite"
-          className={`mb-6 p-3.5 rounded-lg border flex items-center justify-between gap-3 text-xs animate-in fade-in slide-in-from-top-2 ${
+          className={`mb-6 p-3.5 rounded-lg border flex items-center justify-between gap-3 text-xs ${
             actionNotice.type === 'success'
-              ? 'bg-zinc-50 border-zinc-200 text-zinc-900'
-              : 'bg-zinc-100 border-zinc-400 text-zinc-950'
+              ? 'bg-[#F0F7FA] border-[#BFD8E3] text-[#004A6B]'
+              : 'bg-red-50 border-red-200 text-red-900'
           }`}
         >
           <div className="flex items-center gap-2">
             {actionNotice.type === 'success' ? (
-              <CheckCircle2 size={15} className="shrink-0 text-zinc-900" />
+              <CheckCircle2 size={15} strokeWidth={1.5} className="shrink-0 text-[#00638E]" />
             ) : (
-              <AlertCircle size={15} className="shrink-0 text-zinc-900" />
+              <AlertCircle size={15} strokeWidth={1.5} className="shrink-0 text-red-600" />
             )}
             <span>{actionNotice.message}</span>
           </div>
           <button
             onClick={() => setActionNotice(null)}
             aria-label="Tutup notifikasi"
-            className={actionNotice.type === 'success' ? 'text-zinc-900 hover:text-zinc-900' : 'text-zinc-900 hover:text-zinc-950'}
+            className="text-zinc-500 hover:text-zinc-900 p-1 transition-colors"
           >
-            ✕
+            <X size={14} strokeWidth={1.5} />
           </button>
         </div>
       )}
@@ -290,17 +290,17 @@ export default function AdminDashboard() {
       {activeTab === 'stats' && (
         <div className="space-y-6">
           {statsError && (
-            <div role="alert" className="p-4 rounded-xl bg-zinc-100 border border-zinc-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 text-xs text-zinc-900">
-                <AlertCircle size={16} className="shrink-0 text-zinc-900" />
+            <div role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-xs text-red-900">
+                <AlertCircle size={16} strokeWidth={1.5} className="shrink-0 text-red-600" />
                 <span>{statsError}</span>
               </div>
               <button
                 type="button"
                 onClick={fetchStats}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00638E] text-white text-xs font-medium hover:bg-[#004A6B] transition-colors shrink-0"
               >
-                <RefreshCw size={12} />
+                <RefreshCw size={12} strokeWidth={1.5} />
                 <span>Coba lagi</span>
               </button>
             </div>
@@ -308,7 +308,7 @@ export default function AdminDashboard() {
           {/* 4 Main Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white rounded-xl p-5 border border-zinc-200">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-2">
+              <span className="text-xs font-mono text-zinc-500 block mb-2">
                 Total pengguna
               </span>
               <p className="text-3xl font-semibold font-mono tabular-nums text-zinc-950">
@@ -322,19 +322,19 @@ export default function AdminDashboard() {
             </div>
 
             <div className="bg-white rounded-xl p-5 border border-zinc-200">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-2">
+              <span className="text-xs font-mono text-zinc-500 block mb-2">
                 Aspirasi masuk
               </span>
               <p className="text-3xl font-semibold font-mono tabular-nums text-zinc-950">
                 {stats?.aspirations?.total || 0}
               </p>
               <p className="text-xs font-mono text-zinc-500 mt-3 pt-3 border-t border-zinc-100">
-                Status diterima: <strong>{stats?.aspirations?.diterima || 0}</strong>
+                Status diterima: <strong className="font-semibold text-zinc-800">{stats?.aspirations?.diterima || 0}</strong>
               </p>
             </div>
 
             <div className="bg-white rounded-xl p-5 border border-zinc-200">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-2">
+              <span className="text-xs font-mono text-zinc-500 block mb-2">
                 Dalam penanganan
               </span>
               <p className="text-3xl font-semibold font-mono tabular-nums text-zinc-950">
@@ -347,10 +347,10 @@ export default function AdminDashboard() {
             </div>
 
             <div className="bg-white rounded-xl p-5 border border-zinc-200">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-2">
+              <span className="text-xs font-mono text-zinc-500 block mb-2">
                 Tuntas diselesaikan
               </span>
-              <p className="text-3xl font-semibold font-mono tabular-nums text-zinc-950">
+              <p className="text-3xl font-semibold font-mono tabular-nums text-[#00638E]">
                 {stats?.aspirations?.selesai || 0}
               </p>
               <p className="text-xs font-mono text-zinc-500 mt-3 pt-3 border-t border-zinc-100">
@@ -363,7 +363,7 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Target Levels */}
             <div className="bg-white rounded-xl p-5 border border-zinc-200">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-4">
+              <span className="text-xs font-mono text-zinc-500 block mb-4">
                 Distribusi aspirasi per tingkat tujuan
               </span>
 
@@ -372,17 +372,17 @@ export default function AdminDashboard() {
                   {
                     name: 'Jurusan / Program Studi',
                     count: stats?.targets?.jurusan || 0,
-                    barClass: 'bg-zinc-400',
+                    barClass: 'bg-[#8CB9CC]',
                   },
                   {
                     name: 'Tingkat Fakultas',
                     count: stats?.targets?.fakultas || 0,
-                    barClass: 'bg-zinc-600',
+                    barClass: 'bg-[#00638E]',
                   },
                   {
                     name: 'Tingkat Universitas',
                     count: stats?.targets?.universitas || 0,
-                    barClass: 'bg-zinc-900',
+                    barClass: 'bg-[#004A6B]',
                   },
                 ].map((item) => {
                   const total = stats?.aspirations?.total || 1;
@@ -391,11 +391,11 @@ export default function AdminDashboard() {
                     <div key={item.name} className="space-y-1.5">
                       <div className="flex justify-between text-xs text-zinc-700">
                         <span>{item.name}</span>
-                        <span className="font-mono">{item.count} ({pct}%)</span>
+                        <span className="font-mono tabular-nums">{item.count} ({pct}%)</span>
                       </div>
                       <div className="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all duration-300 ${item.barClass}`}
+                          className={`h-full rounded-full transition-[width] duration-300 ${item.barClass}`}
                           style={{ width: `${Math.max(pct, item.count > 0 ? 5 : 0)}%` }}
                         />
                       </div>
@@ -407,7 +407,7 @@ export default function AdminDashboard() {
 
             {/* Categories */}
             <div className="bg-white rounded-xl p-5 border border-zinc-200">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider block mb-4">
+              <span className="text-xs font-mono text-zinc-500 block mb-4">
                 Distribusi aspirasi per kategori
               </span>
 
@@ -419,9 +419,9 @@ export default function AdminDashboard() {
                   >
                     <div>
                       <p className="text-xs font-medium text-zinc-900">{cat.name}</p>
-                      <span className="text-[11px] font-mono text-zinc-400">ID: {cat.id}</span>
+                      <span className="text-xs font-mono text-zinc-400">ID: {cat.id}</span>
                     </div>
-                    <span className="text-sm font-mono font-semibold text-zinc-900 bg-white px-2 py-0.5 rounded border border-zinc-200">
+                    <span className="text-sm font-mono font-semibold tabular-nums text-zinc-900 bg-white px-2 py-0.5 rounded border border-zinc-200">
                       {cat.count}
                     </span>
                   </div>
@@ -440,13 +440,13 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-3 w-full md:w-auto">
               {/* Search */}
               <div className="relative flex-1 sm:w-72">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+                <Search size={15} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
                 <input
                   type="text"
                   value={searchUser}
                   onChange={(e) => setSearchUser(e.target.value)}
-                  placeholder="Cari NIM, NIP, atau nama..."
-                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 transition-colors"
+                  placeholder="Cari NIM, NIP, atau nama"
+                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#00638E] transition-colors"
                 />
               </div>
 
@@ -454,7 +454,7 @@ export default function AdminDashboard() {
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-800 bg-white focus:outline-none focus:border-zinc-900 transition-colors"
+                className="px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-800 bg-white focus:outline-none focus:border-[#00638E] transition-colors"
               >
                 <option value="ALL">Semua role</option>
                 <option value="MAHASISWA">Mahasiswa</option>
@@ -467,16 +467,16 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-2 w-full md:w-auto justify-end">
               <button
                 onClick={() => setShowBulkModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-[#BFD8E3]/20 hover:border-[#00638E] text-[#004A6B] text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-300 bg-white hover:bg-[#F0F7FA] hover:border-[#00638E] text-[#004A6B] text-xs font-semibold transition-colors cursor-pointer"
               >
-                <Upload size={13} />
+                <Upload size={13} strokeWidth={1.5} />
                 <span>Bulk import</span>
               </button>
               <button
                 onClick={() => setShowAddModal(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00638E] hover:bg-[#004A6B] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white text-xs font-semibold transition-colors cursor-pointer"
               >
-                <UserPlus size={13} />
+                <UserPlus size={13} strokeWidth={1.5} />
                 <span>Tambah pengguna</span>
               </button>
             </div>
@@ -486,35 +486,35 @@ export default function AdminDashboard() {
           <div className="bg-white rounded-xl border border-zinc-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-zinc-600">
-                <thead className="bg-zinc-50 border-b border-zinc-200 text-[11px] font-mono text-zinc-500 uppercase tracking-wider">
+                <thead className="bg-zinc-50 border-b border-zinc-200 text-xs font-mono text-zinc-500">
                   <tr>
-                    <th className="py-3 px-4">NIM / NIP</th>
-                    <th className="py-3 px-4">Nama lengkap</th>
-                    <th className="py-3 px-4">Role & Unit</th>
-                    <th className="py-3 px-4">Password default</th>
-                    <th className="py-3 px-4">Aktivitas</th>
-                    <th className="py-3 px-4 text-right">Aksi</th>
+                    <th className="py-3 px-4 font-medium">NIM / NIP</th>
+                    <th className="py-3 px-4 font-medium">Nama lengkap</th>
+                    <th className="py-3 px-4 font-medium">Role & Unit</th>
+                    <th className="py-3 px-4 font-medium">Password default</th>
+                    <th className="py-3 px-4 font-medium">Aktivitas</th>
+                    <th className="py-3 px-4 text-right font-medium">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
                   {loadingUsers ? (
                     <tr>
                       <td colSpan={6} className="py-8 text-center text-zinc-400 font-mono">
-                        Memuat data pengguna...
+                        Memuat data pengguna
                       </td>
                     </tr>
                   ) : usersError ? (
                     <tr>
                       <td colSpan={6} className="py-8 text-center">
                         <div className="flex flex-col items-center gap-2">
-                          <AlertCircle size={20} className="text-zinc-700" />
-                          <span className="text-xs text-zinc-900">{usersError}</span>
+                          <AlertCircle size={20} strokeWidth={1.5} className="text-red-600" />
+                          <span className="text-xs text-red-900">{usersError}</span>
                           <button
                             type="button"
                             onClick={fetchUsers}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00638E] text-white text-xs font-medium hover:bg-[#004A6B] transition-colors"
                           >
-                            <RefreshCw size={12} />
+                            <RefreshCw size={12} strokeWidth={1.5} />
                             <span>Coba lagi</span>
                           </button>
                         </div>
@@ -531,32 +531,32 @@ export default function AdminDashboard() {
                       const defaultPass = `Uin${u.nim_nip}`;
                       return (
                         <tr key={u.id} className="hover:bg-zinc-50 transition-colors">
-                          <td className="py-3 px-4 font-mono font-medium text-zinc-900">
+                          <td className="py-3 px-4 font-mono font-medium text-zinc-900 tabular-nums">
                             {u.nim_nip}
                           </td>
                           <td className="py-3 px-4">
                             <span className="font-medium text-zinc-900 block">{u.name}</span>
-                            <span className="text-[11px] text-zinc-400 font-mono">{u.email || 'Tanpa email'}</span>
+                            <span className="text-xs text-zinc-400 font-mono">{u.email || 'Tanpa email'}</span>
                           </td>
                           <td className="py-3 px-4">
-                            <span className="inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-800 border border-zinc-200">
+                            <span className="inline-block text-xs font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-800 border border-zinc-200">
                               {u.role}
                             </span>
                             {u.scope_level && (
-                              <span className="block text-[11px] text-zinc-500 mt-0.5">
+                              <span className="block text-xs text-zinc-500 mt-0.5">
                                 Unit: {TARGET_LEVEL_LABELS[u.scope_level as TargetLevel]?.label}
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4 font-mono text-[11px] text-zinc-500">
+                          <td className="py-3 px-4 font-mono text-xs text-zinc-500">
                             <code>{defaultPass}</code>
                             {u.must_change_pwd && (
-                              <span className="block text-[10px] text-zinc-400 mt-0.5">
-                                • Belum ganti password
+                              <span className="block text-xs text-zinc-400 mt-0.5">
+                                · Belum ganti password
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-zinc-500 font-mono text-[11px]">
+                          <td className="py-3 px-4 text-zinc-500 font-mono text-xs tabular-nums">
                             {u.role === 'MAHASISWA' ? (
                               <span>{u._count?.aspirations || 0} aspirasi</span>
                             ) : (
@@ -617,7 +617,7 @@ export default function AdminDashboard() {
                     onClick={() => setNewRole('MAHASISWA')}
                     className={`py-2 rounded-lg border text-center font-medium transition-colors ${
                       newRole === 'MAHASISWA'
-                        ? 'border-zinc-900 bg-zinc-900 text-white'
+                        ? 'border-[#004A6B] bg-[#004A6B] text-white'
                         : 'border-zinc-300 text-zinc-800 hover:bg-zinc-50'
                     }`}
                   >
@@ -628,7 +628,7 @@ export default function AdminDashboard() {
                     onClick={() => setNewRole('AKADEMISI')}
                     className={`py-2 rounded-lg border text-center font-medium transition-colors ${
                       newRole === 'AKADEMISI'
-                        ? 'border-zinc-900 bg-zinc-900 text-white'
+                        ? 'border-[#004A6B] bg-[#004A6B] text-white'
                         : 'border-zinc-300 text-zinc-800 hover:bg-zinc-50'
                     }`}
                   >
@@ -722,9 +722,9 @@ export default function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={addLoading}
-                  className="px-4 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white font-medium transition-colors disabled:opacity-60"
+                  className="px-4 py-1.5 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white font-semibold transition-colors disabled:opacity-60"
                 >
-                  {addLoading ? 'Menyimpan...' : 'Simpan pengguna'}
+                  {addLoading ? 'Menyimpan' : 'Simpan pengguna'}
                 </button>
               </div>
             </form>
@@ -792,9 +792,9 @@ export default function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={bulkLoading || !bulkCsv.trim()}
-                  className="px-4 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white font-medium transition-colors disabled:opacity-60"
+                  className="px-4 py-1.5 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white font-semibold transition-colors disabled:opacity-60"
                 >
-                  {bulkLoading ? 'Memproses impor...' : 'Proses impor massal'}
+                  {bulkLoading ? 'Memproses impor' : 'Proses impor massal'}
                 </button>
               </div>
             </form>

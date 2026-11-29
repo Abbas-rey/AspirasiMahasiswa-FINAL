@@ -81,9 +81,9 @@ export function LiveStats() {
       <div className="grid grid-cols-2 gap-8 max-w-sm">
         <div>
           {loading ? (
-            <div className="h-9 w-24 bg-zinc-100 animate-pulse rounded-md" />
+            <div className="h-9 w-24 bg-zinc-100 rounded-md" />
           ) : (
-            <p className="text-3xl sm:text-4xl font-extrabold text-[#00638E] tracking-tight tabular-nums">
+            <p className="text-3xl font-semibold text-[#004A6B] tracking-tight tabular-nums">
               {failed ? '—' : `${responded.toFixed(1)}%`}
             </p>
           )}
@@ -93,9 +93,9 @@ export function LiveStats() {
         </div>
         <div>
           {loading ? (
-            <div className="h-9 w-16 bg-zinc-100 animate-pulse rounded-md" />
+            <div className="h-9 w-16 bg-zinc-100 rounded-md" />
           ) : (
-            <p className="text-3xl sm:text-4xl font-extrabold text-zinc-900 tracking-tight tabular-nums">
+            <p className="text-3xl font-semibold text-zinc-900 tracking-tight tabular-nums">
               {failed ? '—' : total}
             </p>
           )}
@@ -105,21 +105,21 @@ export function LiveStats() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 text-xs text-zinc-600">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-zinc-600">
         {loading ? (
-          <div className="h-4 w-64 bg-zinc-100 animate-pulse rounded" />
+          <div className="h-4 w-56 bg-zinc-100 rounded" />
         ) : failed ? (
-          <span className="text-zinc-500">Statistik belum dapat dimuat.</span>
+          <span className="text-zinc-500">Statistik real-time tersedia saat basis data aktif</span>
         ) : (
           <>
-            <Clock size={14} className="text-[#00638E]" />
-            <span className="font-bold text-[#004A6B] tabular-nums">
+            <Clock size={14} strokeWidth={1.5} className="text-[#004A6B]" />
+            <span className="font-semibold text-[#004A6B] tabular-nums">
               {stats!.avgFirstResponseHours !== null ? `${stats!.avgFirstResponseHours} jam` : '—'}
             </span>
             <span className="text-zinc-500">rata-rata respons pertama</span>
-            <span className="text-zinc-400">•</span>
-            <Users size={14} className="text-[#00638E]" />
-            <span className="font-bold text-[#004A6B] tabular-nums">{stats!.totalUsers}</span>
+            <span className="text-zinc-400">·</span>
+            <Users size={14} strokeWidth={1.5} className="text-[#004A6B]" />
+            <span className="font-semibold text-[#004A6B] tabular-nums">{stats!.totalUsers}</span>
             <span className="text-zinc-500">civitas terdaftar</span>
           </>
         )}

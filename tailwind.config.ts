@@ -27,9 +27,9 @@ const config: Config = {
           900: "#002333",
         },
         primary: {
-          DEFAULT: "#00638E",
-          hover: "#004A6B",
-          dark: "#004A6B",
+          DEFAULT: "#004A6B",
+          hover: "#00364E",
+          dark: "#00364E",
           light: "#BFD8E3",
           tint: "#F0F7FA",
         },
@@ -39,8 +39,8 @@ const config: Config = {
         },
         charcoal: "#2B2B2B",
         accent: {
-          DEFAULT: "#00638E",
-          hover: "#004A6B",
+          DEFAULT: "#004A6B",
+          hover: "#00364E",
           light: "#BFD8E3",
         },
         ink: {
@@ -59,6 +59,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "Inter", "Plus Jakarta Sans", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       borderRadius: {
         card: "14px",

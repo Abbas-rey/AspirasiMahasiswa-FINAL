@@ -281,7 +281,7 @@ export function Navbar() {
             }}
             className="flex items-center gap-3 group"
           >
-            <div className="w-9 h-9 rounded-xl bg-white border border-[#BFD8E3] flex items-center justify-center p-1 transition-transform group-hover:scale-105 shadow-xs overflow-hidden">
+            <div className="w-9 h-9 rounded-lg bg-white border border-[#BFD8E3] flex items-center justify-center p-1 overflow-hidden">
               <Image
                 src="/logo.png"
                 alt="Logo ASMA"
@@ -291,11 +291,11 @@ export function Navbar() {
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-lg text-zinc-900 tracking-tight">
+            <div className="flex items-center gap-2.5">
+              <span className="font-semibold text-lg text-zinc-900 tracking-tight">
                 ASMA
               </span>
-              <span className="text-[11px] font-semibold text-zinc-500 border-l border-zinc-300 pl-2 hidden lg:inline-block whitespace-nowrap">
+              <span className="text-xs font-medium text-zinc-500 border-l border-zinc-200 pl-2.5 hidden lg:inline-block whitespace-nowrap">
                 {currentUser?.role === 'MAHASISWA'
                   ? 'Portal Mahasiswa'
                   : currentUser?.role === 'AKADEMISI'
@@ -319,8 +319,8 @@ export function Navbar() {
                   onClick={(e) => handleNavClick(link.href, e)}
                   className={`text-sm whitespace-nowrap transition-colors ${
                     active
-                      ? 'text-[#00638E] font-semibold border-b-2 border-[#00638E] py-1'
-                      : 'text-zinc-600 hover:text-[#00638E] font-medium py-1'
+                      ? 'text-[#004A6B] font-semibold border-b-2 border-[#004A6B] py-1'
+                      : 'text-zinc-600 hover:text-[#004A6B] font-medium py-1'
                   }`}
                 >
                   <span>{link.label}</span>
@@ -330,20 +330,20 @@ export function Navbar() {
           </nav>
 
           {/* Right: CTA Button / User Profile */}
-          <div className="hidden sm:flex items-center gap-3">
-            {loading ? (
-              <div className="w-40 h-9 bg-zinc-100 animate-pulse rounded-lg" />
+          <div className="hidden sm:flex items-center gap-2.5">
+            {loading && pathname.startsWith('/dashboard') ? (
+              <div className="w-36 h-9 bg-zinc-100 rounded-lg" />
             ) : currentUser ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <Link
                   href={getDashboardLink()}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-200 hover:border-[#8CB9CC] bg-zinc-50 hover:bg-[#BFD8E3]/20 text-zinc-800 transition text-xs font-medium"
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-200 hover:border-[#8CB9CC] bg-zinc-50 hover:bg-[#F0F7FA] text-zinc-800 transition-colors text-xs font-medium"
                 >
-                  <div className="w-6 h-6 rounded-md bg-[#00638E] text-white flex items-center justify-center text-xs font-semibold">
+                  <div className="w-6 h-6 rounded-md bg-[#004A6B] text-white flex items-center justify-center text-xs font-semibold">
                     {currentUser.name.charAt(0)}
                   </div>
                   <span className="max-w-[120px] truncate">{currentUser.name.split(' ')[0]}</span>
-                  <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#BFD8E3]/50 text-[#004A6B]">
+                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#BFD8E3]/40 text-[#004A6B]">
                     {getRoleLabel()}
                   </span>
                 </Link>
@@ -351,27 +351,27 @@ export function Navbar() {
                 <button
                   onClick={handleLogout}
                   title="Keluar dari akun"
-                  className="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition border border-transparent hover:border-zinc-400"
+                  className="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors border border-transparent hover:border-zinc-300"
                 >
-                  <LogOut size={16} />
+                  <LogOut size={16} strokeWidth={1.5} />
                 </button>
               </div>
             ) : (
               <>
                 <Link
                   href="/lacak"
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-xl border font-medium text-xs sm:text-sm transition ${
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg border font-medium text-sm transition-colors ${
                     pathname.startsWith('/lacak')
-                      ? 'bg-[#00638E] border-[#00638E] text-white shadow-xs'
-                      : 'border-slate-300 hover:border-[#00638E] text-zinc-800 hover:text-[#00638E] hover:bg-[#BFD8E3]/15'
+                      ? 'bg-[#004A6B] border-[#004A6B] text-white'
+                      : 'border-zinc-300 hover:border-[#004A6B] text-zinc-800 hover:text-[#004A6B] hover:bg-[#F0F7FA]'
                   }`}
                 >
-                  <Search size={14} className={pathname.startsWith('/lacak') ? 'text-white' : 'text-zinc-500'} />
+                  <Search size={15} strokeWidth={1.5} className={pathname.startsWith('/lacak') ? 'text-white' : 'text-zinc-500'} />
                   <span>Lacak Status</span>
                 </Link>
                 <Link
                   href="/login"
-                  className="px-5 py-2 rounded-xl bg-[#00638E] hover:bg-[#004A6B] text-white font-semibold text-xs sm:text-sm transition shadow-xs"
+                  className="px-4 py-2 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white font-semibold text-sm transition-colors"
                 >
                   Login
                 </Link>
@@ -403,13 +403,13 @@ export function Navbar() {
       {/* Mobile Menu Dropdown (Clean rectangular card) */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-zinc-200 bg-white px-4 py-4 space-y-2 shadow-lg">
-          {!currentUser && !loading && (
+          {!currentUser && (
             <Link
               href="/lacak"
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#00638E] text-white text-sm font-semibold hover:bg-[#004A6B] transition shadow-xs"
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#004A6B] text-white text-sm font-semibold hover:bg-[#00364E] transition-colors"
             >
-              <Search size={15} />
+              <Search size={15} strokeWidth={1.5} />
               <span>Lacak Status</span>
             </Link>
           )}
@@ -424,14 +424,14 @@ export function Navbar() {
                   setMobileMenuOpen(false);
                   handleNavClick(link.href, e);
                 }}
-                className={`px-3 py-2.5 rounded-lg text-sm transition flex items-center justify-between ${
+                className={`px-3 py-2.5 rounded-lg text-sm transition-colors flex items-center justify-between ${
                   active
-                    ? 'bg-[#BFD8E3]/25 text-[#00638E] font-semibold'
-                    : 'text-zinc-600 hover:bg-zinc-50 hover:text-[#00638E] font-medium'
+                    ? 'bg-[#F0F7FA] text-[#004A6B] font-semibold'
+                    : 'text-zinc-600 hover:bg-zinc-50 hover:text-[#004A6B] font-medium'
                 }`}
               >
                 <span>{link.label}</span>
-                <ChevronRight size={14} className="text-zinc-400" />
+                <ChevronRight size={14} strokeWidth={1.5} className="text-zinc-400" />
               </Link>
             );
           })}
@@ -441,13 +441,13 @@ export function Navbar() {
               <div className="flex flex-col gap-2">
                 <div className="p-3 rounded-lg bg-zinc-50 flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-zinc-900">{currentUser.name}</p>
-                    <p className="text-[11px] text-zinc-500">{currentUser.nim_nip} • {getRoleLabel()}</p>
+                    <p className="text-xs font-semibold text-zinc-900">{currentUser.name}</p>
+                    <p className="text-xs text-zinc-500">{currentUser.nim_nip} · {getRoleLabel()}</p>
                   </div>
                   <Link
                     href={getDashboardLink()}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="text-xs px-2.5 py-1.5 rounded-md bg-[#00638E] text-white font-medium"
+                    className="text-xs px-2.5 py-1.5 rounded-md bg-[#004A6B] text-white font-medium"
                   >
                     Buka Dasbor
                   </Link>
@@ -457,9 +457,9 @@ export function Navbar() {
                     setMobileMenuOpen(false);
                     handleLogout();
                   }}
-                  className="w-full flex items-center justify-center gap-2 p-2.5 text-xs font-medium text-zinc-900 hover:bg-zinc-100 rounded-lg transition"
+                  className="w-full flex items-center justify-center gap-2 p-2.5 text-xs font-medium text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors"
                 >
-                  <LogOut size={14} />
+                  <LogOut size={14} strokeWidth={1.5} />
                   <span>Keluar dari Akun</span>
                 </button>
               </div>
@@ -467,7 +467,7 @@ export function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full flex items-center justify-center py-2.5 rounded-xl bg-[#00638E] text-white text-sm font-semibold hover:bg-[#004A6B] transition shadow-xs"
+                className="w-full flex items-center justify-center py-2.5 rounded-lg bg-[#004A6B] text-white text-sm font-semibold hover:bg-[#00364E] transition-colors"
               >
                 Login Sistem ASMA
               </Link>

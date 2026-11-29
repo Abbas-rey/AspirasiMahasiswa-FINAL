@@ -251,13 +251,13 @@ export function SessionTimeoutManager() {
   const formattedCountdown = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div role="alertdialog" aria-modal="true" aria-labelledby="stm-title" className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-zinc-200 transform animate-in zoom-in-95 duration-150">
-        <div className="w-12 h-12 rounded-2xl bg-zinc-50 border border-zinc-300 flex items-center justify-center text-zinc-600 mb-4">
-          <Clock size={24} className="animate-pulse" />
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-sm">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="stm-title" className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-zinc-200">
+        <div className="w-11 h-11 rounded-xl bg-[#F0F7FA] border border-[#BFD8E3] flex items-center justify-center text-[#004A6B] mb-4">
+          <Clock size={20} strokeWidth={1.5} />
         </div>
 
-        <h3 id="stm-title" className="text-lg font-bold text-zinc-950 mb-2">
+        <h3 id="stm-title" className="text-lg font-semibold text-zinc-950 mb-2">
           Peringatan: Sesi Akan Berakhir
         </h3>
 
@@ -266,8 +266,8 @@ export function SessionTimeoutManager() {
         </p>
 
         {/* Countdown Box */}
-        <div className="flex items-center justify-center py-3 px-4 rounded-xl bg-zinc-50 border border-zinc-300 mb-5 text-center">
-          <span className="font-mono text-2xl font-extrabold text-zinc-800 tracking-wider" role="timer" aria-live="off">
+        <div className="flex items-center justify-center py-3 px-4 rounded-lg bg-zinc-50 border border-zinc-200 mb-5 text-center">
+          <span className="font-mono text-2xl font-semibold text-zinc-900 tabular-nums" role="timer" aria-live="off">
             {formattedCountdown}
           </span>
         </div>
@@ -276,18 +276,18 @@ export function SessionTimeoutManager() {
           <button
             type="button"
             onClick={extendSession}
-            className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold shadow-md transition-all flex items-center justify-center gap-2"
+            className="w-full sm:flex-1 py-2.5 px-4 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
           >
-            <CheckCircle2 size={16} />
+            <CheckCircle2 size={15} strokeWidth={1.5} />
             <span>Tetap Masuk</span>
           </button>
 
           <button
             type="button"
             onClick={handleAutoLogout}
-            className="w-full sm:w-auto py-3 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-medium border border-zinc-200 transition-colors flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto py-2.5 px-4 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-medium border border-zinc-200 transition-colors flex items-center justify-center gap-1.5"
           >
-            <LogOut size={14} />
+            <LogOut size={14} strokeWidth={1.5} />
             <span>Keluar Sekarang</span>
           </button>
         </div>

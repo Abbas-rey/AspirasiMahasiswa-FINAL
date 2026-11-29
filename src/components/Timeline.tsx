@@ -87,7 +87,7 @@ export function Timeline({ logs, responses = [], currentStatus }: TimelineProps)
   };
 
   return (
-    <div className="relative pl-6 space-y-4 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-zinc-200">
+    <div className="relative pl-6 space-y-4 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-px before:bg-zinc-200">
       {items.map((item, idx) => {
         const isLatest = idx === items.length - 1;
         const meta = item.status ? STATUS_META[item.status] : null;
@@ -98,12 +98,12 @@ export function Timeline({ logs, responses = [], currentStatus }: TimelineProps)
             <div
               className={`absolute -left-6 top-0 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white ring-1 ${
                 isLatest
-                  ? `${meta?.bgClass || 'bg-[#00638E]'} ring-[#BFD8E3] text-white shadow-xs`
+                  ? `${meta?.bgClass || 'bg-[#00638E]'} ring-[#BFD8E3] text-white`
                   : 'bg-zinc-100 ring-zinc-200 text-zinc-600'
               }`}
             >
               {item.type === 'response' ? (
-                <MessageSquare size={11} className="shrink-0" />
+                <MessageSquare size={12} strokeWidth={1.5} className="shrink-0" />
               ) : (
                 getStepIcon(item.status, item.type)
               )}
@@ -113,7 +113,7 @@ export function Timeline({ logs, responses = [], currentStatus }: TimelineProps)
             <div
               className={`p-3.5 rounded-lg border transition-colors ${
                 isLatest
-                  ? 'bg-white border-[#8CB9CC]/70 shadow-xs'
+                  ? 'bg-white border-[#8CB9CC]/70'
                   : 'bg-zinc-50 border-zinc-200'
               }`}
             >
@@ -121,12 +121,12 @@ export function Timeline({ logs, responses = [], currentStatus }: TimelineProps)
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-zinc-900">{item.author}</span>
                   {item.subAuthor && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
+                    <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
                       {item.subAuthor}
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] font-mono text-zinc-400">
+                <span className="text-xs font-mono text-zinc-400">
                   {formatDateTime(item.date)}
                 </span>
               </div>
@@ -134,7 +134,7 @@ export function Timeline({ logs, responses = [], currentStatus }: TimelineProps)
               {item.status && (
                 <div className="mb-2">
                   <span
-                    className={`inline-flex items-center text-[11px] font-normal px-2 py-0.5 rounded border ${
+                    className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded border ${
                       meta?.badgeClass || 'bg-zinc-100 text-zinc-700 border-zinc-200'
                     }`}
                   >

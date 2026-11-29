@@ -166,14 +166,14 @@ function LoginForm() {
       )}
 
       {/* Main Split Screen Container */}
-      <div className="max-w-4xl w-full bg-white rounded-3xl shadow-xl border border-zinc-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[560px] animate-in fade-in zoom-in-95 duration-500">
+      <div className="max-w-4xl w-full bg-white rounded-2xl shadow-card border border-zinc-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
         {/* Left Side: Login Form (7 cols on lg) */}
         <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between">
           <div>
             {/* Header */}
             <div className="mb-6">
               <Link href="/" className="inline-flex items-center gap-2.5 mb-4 group">
-                <div className="w-9 h-9 rounded-xl bg-white border border-[#BFD8E3] shadow-xs flex items-center justify-center overflow-hidden p-1 group-hover:scale-105 transition-transform">
+                <div className="w-9 h-9 rounded-lg bg-white border border-[#BFD8E3] flex items-center justify-center overflow-hidden p-1">
                   <Image
                     src="/logo.png"
                     alt="Logo ASMA"
@@ -183,12 +183,12 @@ function LoginForm() {
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <span className="font-bold text-zinc-900 text-sm group-hover:text-[#00638E] transition-colors">ASMA UIN Jakarta</span>
+                <span className="font-semibold text-zinc-900 text-sm group-hover:text-[#004A6B] transition-colors">ASMA UIN Jakarta</span>
               </Link>
-              <h2 className="text-2xl font-extrabold text-zinc-900">
+              <h2 className="text-2xl font-semibold text-zinc-950 tracking-tight">
                 Masuk ke Akun Anda
               </h2>
-              <p className="text-xs text-zinc-700 mt-1 font-medium">
+              <p className="text-xs text-zinc-600 mt-1 font-normal">
                 Gunakan NIM bagi Mahasiswa atau NIP bagi Dosen / Tenaga Kependidikan.
               </p>
             </div>
@@ -198,9 +198,9 @@ function LoginForm() {
               <div className="mb-5 p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div>
                   <span className="text-zinc-500">Sesi aktif: </span>
-                  <strong className="text-zinc-900">{activeSession.name}</strong>{' '}
-                  <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-[#BFD8E3]/50 text-[#004A6B]">
-                    {activeSession.role}
+                  <strong className="text-zinc-900 font-semibold">{activeSession.name}</strong>{' '}
+                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#F0F7FA] text-[#004A6B] border border-[#BFD8E3]">
+                    {activeSession.role === 'MAHASISWA' ? 'Mahasiswa' : activeSession.role === 'AKADEMISI' ? 'Akademisi' : 'Admin'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -212,16 +212,16 @@ function LoginForm() {
                         ? '/dashboard/akademisi'
                         : '/dashboard/admin'
                     }
-                    className="px-2.5 py-1 bg-[#00638E] text-white rounded-lg font-semibold hover:bg-[#004A6B] transition shadow-xs text-xs"
+                    className="px-3 py-1.5 bg-[#004A6B] text-white rounded-lg font-semibold hover:bg-[#00364E] transition-colors text-xs"
                   >
                     Buka Dasbor
                   </Link>
                   <button
                     type="button"
                     onClick={handleLogoutCurrent}
-                    className="px-2.5 py-1 bg-zinc-100 border border-zinc-300 text-zinc-900 rounded-lg font-semibold hover:bg-zinc-200 transition flex items-center gap-1 text-xs"
+                    className="px-3 py-1.5 bg-white border border-zinc-300 text-zinc-900 rounded-lg font-medium hover:bg-zinc-100 transition-colors flex items-center gap-1 text-xs"
                   >
-                    <LogOut size={12} />
+                    <LogOut size={12} strokeWidth={1.5} />
                     <span>Keluar</span>
                   </button>
                 </div>
@@ -231,10 +231,10 @@ function LoginForm() {
             {/* Inactivity Timeout Notice Banner */}
             {reason === 'inactivity' && !error && (
               <div className="mb-5 p-3.5 rounded-xl bg-zinc-50 border border-zinc-300 text-zinc-800 text-xs flex items-start gap-2.5">
-                <Clock size={16} className="text-zinc-600 shrink-0 mt-0.5" />
+                <Clock size={16} strokeWidth={1.5} className="text-zinc-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold text-zinc-900">Sesi Berakhir Karena Tidak Ada Aktivitas</p>
-                  <p className="text-zinc-700 mt-0.5 leading-relaxed">
+                  <p className="font-semibold text-zinc-900">Sesi berakhir karena tidak ada aktivitas</p>
+                  <p className="text-zinc-600 mt-0.5 leading-relaxed">
                     Anda otomatis dikeluarkan dari sistem karena tidak melakukan aktivitas selama 1 jam demi menjaga keamanan akun. Silakan masuk kembali.
                   </p>
                 </div>
@@ -243,12 +243,12 @@ function LoginForm() {
 
             {/* Device Limit Exceeded Notice Banner */}
             {reason === 'device_limit' && !error && (
-              <div className="mb-5 p-3.5 rounded-xl bg-zinc-100 border border-zinc-400 text-zinc-900 text-xs flex items-start gap-2.5">
-                <Smartphone size={16} className="text-zinc-900 shrink-0 mt-0.5" />
+              <div className="mb-5 p-3.5 rounded-xl bg-zinc-50 border border-zinc-300 text-zinc-900 text-xs flex items-start gap-2.5">
+                <Smartphone size={16} strokeWidth={1.5} className="text-zinc-700 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold text-zinc-950">Sesi Dihentikan: Batas Maksimal 2 Perangkat</p>
-                  <p className="text-zinc-900 mt-0.5 leading-relaxed">
-                    Akun Anda baru saja masuk dari perangkat baru. Sesuai kebijakan sistem ASMA, 1 akun maksimal hanya dapat aktif di 2 perangkat sekaligus, sehingga sesi di perangkat terlama ini otomatis dinonaktifkan. Silakan login kembali jika ingin melanjutkan di perangkat ini.
+                  <p className="font-semibold text-zinc-950">Sesi dihentikan: batas maksimal 2 perangkat</p>
+                  <p className="text-zinc-700 mt-0.5 leading-relaxed">
+                    Akun Anda baru saja masuk dari perangkat baru. Sesuai kebijakan sistem ASMA, 1 akun maksimal hanya dapat aktif di 2 perangkat sekaligus, sehingga sesi di perangkat terlama ini otomatis dinonaktifkan.
                   </p>
                 </div>
               </div>
@@ -256,8 +256,8 @@ function LoginForm() {
 
             {/* Error banner */}
             {error && (
-              <div role="alert" className="mb-5 p-3.5 rounded-xl bg-zinc-100 border border-zinc-400 text-zinc-900 text-xs flex items-center gap-2.5 animate-in fade-in slide-in-from-top-2">
-                <AlertCircle size={16} className="shrink-0" />
+              <div role="alert" className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2.5">
+                <AlertCircle size={16} strokeWidth={1.5} className="shrink-0 text-red-600" />
                 <span>{error}</span>
               </div>
             )}
@@ -269,15 +269,15 @@ function LoginForm() {
                   NIM / NIP / Username
                 </label>
                 <div className="relative">
-                  <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+                  <User size={16} strokeWidth={1.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
                   <input
                     id="login-nim"
                     type="text"
                     value={nimNip}
                     onChange={(e) => setNimNip(e.target.value)}
-                    placeholder="Contoh: 1251420044 (Mahasiswa) atau NIP"
+                    placeholder="Contoh: 1251420044 atau NIP"
                     required
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#00638E]/20 focus:border-[#00638E] transition"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#004A6B]/20 focus:border-[#004A6B] transition-colors"
                   />
                 </div>
               </div>
@@ -290,28 +290,28 @@ function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(true)}
-                    className="text-xs text-[#00638E] hover:text-[#004A6B] hover:underline font-semibold"
+                    className="text-xs text-[#004A6B] hover:text-[#00364E] hover:underline font-medium"
                   >
                     Lupa Password?
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+                  <Lock size={16} strokeWidth={1.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
                   <input
                     id="login-password"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Masukkan password..."
+                    placeholder="Password"
                     required
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#00638E]/20 focus:border-[#00638E] transition"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#004A6B]/20 focus:border-[#004A6B] transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-700"
                   >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                   </button>
                 </div>
               </div>
@@ -323,7 +323,7 @@ function LoginForm() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-zinc-300 accent-[#00638E] focus:ring-[#00638E]"
+                    className="rounded border-zinc-300 accent-[#004A6B] focus:ring-[#004A6B]"
                   />
                   <span className="text-xs font-medium text-zinc-800">Ingat Saya</span>
                 </label>
@@ -332,17 +332,17 @@ function LoginForm() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-2 py-3 px-4 rounded-xl bg-[#00638E] hover:bg-[#004A6B] text-white text-xs sm:text-sm font-semibold shadow-xs transition disabled:opacity-60 flex items-center justify-center gap-2"
+                className="w-full mt-2 py-2.5 px-4 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white text-sm font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Memverifikasi Kredensial...</span>
+                    <span>Memverifikasi Kredensial</span>
                   </>
                 ) : (
                   <>
                     <span>Login</span>
-                    <ArrowRight size={16} />
+                    <ArrowRight size={16} strokeWidth={1.5} />
                   </>
                 )}
               </button>
@@ -350,35 +350,33 @@ function LoginForm() {
           </div>
         </div>
 
-        {/* Right Side: Branding Gradient Panel (#000000 via #004A6B to #00638E) */}
+        {/* Right Side: Deep Dark Azure Gradient Panel */}
         <div className="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-[#000000] via-[#004A6B] to-[#00638E] p-10 flex-col justify-between text-white relative overflow-hidden">
           <div aria-hidden className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#8CB9CC]/25 blur-3xl" />
           <div aria-hidden className="absolute -bottom-20 -left-10 w-56 h-56 rounded-full bg-[#BFD8E3]/20 blur-3xl" />
-          {/* Top badge */}
+          {/* Top label */}
           <div className="flex items-center gap-2 relative">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#8CB9CC] animate-pulse" />
-            <span className="text-xs font-semibold tracking-wide text-[#BFD8E3] uppercase">
-              Sistem Keamanan Terpadu
+            <span className="w-2 h-2 rounded-full bg-[#8CB9CC]" />
+            <span className="text-xs font-mono font-medium text-[#BFD8E3]">
+              Sistem keamanan terpadu
             </span>
           </div>
 
-          {/* Center Graphic & Text */}
-          <div className="space-y-4 my-auto relative">
-            <h3 className="text-2xl font-extrabold leading-snug">
-              Ruang Aman Menyuarakan Perubahan.
+          {/* Center Text */}
+          <div className="space-y-3 my-auto relative">
+            <h3 className="text-2xl font-semibold leading-snug tracking-tight">
+              Ruang aman menyuarakan perubahan
             </h3>
             <p className="text-xs text-[#BFD8E3] leading-relaxed">
-              Setiap kritik dan keluhan dilindungi oleh enkripsi serta penegakan privasi ketat. Hak suara mahasiswa dijamin bebas intimidasi.
+              Setiap kritik dan keluhan dilindungi oleh sesi terenkripsi serta penegakan privasi ketat untuk menjaga kebebasan berpendapat mahasiswa.
             </p>
           </div>
 
-          {/* Bottom Card */}
-          <div className="p-4 rounded-2xl bg-white/10 border border-white/15 text-xs text-[#BFD8E3] relative">
-            <p className="italic">
-              &quot;Sistem ini memangkas birokrasi dan menghubungkan keluhan langsung kepada pejabat berwenang.&quot;
-            </p>
-            <p className="font-semibold text-white mt-2">
-              — Tim Penjaminan Mutu FST
+          {/* Bottom Info Box */}
+          <div className="p-4 rounded-xl bg-white/10 border border-white/15 text-xs text-[#BFD8E3] space-y-1.5 relative">
+            <p className="font-semibold text-white">Jaminan perlindungan akun</p>
+            <p className="leading-relaxed">
+              Mode anonim menyensor nama, NIM, dan email Anda sepenuhnya dari tampilan peninjau maupun publik.
             </p>
           </div>
         </div>

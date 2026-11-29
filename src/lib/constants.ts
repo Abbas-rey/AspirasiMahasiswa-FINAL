@@ -16,12 +16,12 @@ export const STATUS_META: Record<
   DITERIMA: {
     label: 'Diterima',
     description: 'Aspirasi telah masuk ke dalam sistem dan terverifikasi.',
-    badgeClass: 'bg-[#BFD8E3]/35 text-[#004A6B] border-[#8CB9CC]/70',
+    badgeClass: 'bg-[#F0F7FA] text-[#004A6B] border-[#BFD8E3]',
     bgClass: 'bg-[#BFD8E3]',
     textClass: 'text-[#004A6B]',
     borderClass: 'border-[#8CB9CC]',
-    dotClass: 'bg-[#00638E]',
-    hex: '#00638E',
+    dotClass: 'bg-[#004A6B]',
+    hex: '#004A6B',
   },
   DIPROSES: {
     label: 'Diproses',
@@ -36,12 +36,12 @@ export const STATUS_META: Record<
   DITINDAKLANJUTI: {
     label: 'Ditindaklanjuti',
     description: 'Langkah penyelesaian nyata sedang dieksekusi di lapangan.',
-    badgeClass: 'bg-sky-50 text-[#004A6B] border-sky-300',
-    bgClass: 'bg-[#00638E]',
+    badgeClass: 'bg-[#E0EFF5] text-[#00364E] border-[#8CB9CC]',
+    bgClass: 'bg-[#004A6B]',
     textClass: 'text-[#004A6B]',
-    borderClass: 'border-sky-300',
-    dotClass: 'bg-[#00638E]',
-    hex: '#00638E',
+    borderClass: 'border-[#8CB9CC]',
+    dotClass: 'bg-[#004A6B]',
+    hex: '#004A6B',
   },
   SELESAI: {
     label: 'Selesai',
@@ -59,12 +59,12 @@ export const TARGET_LEVEL_LABELS: Record<TargetLevel, { label: string; full: str
   JURUSAN: {
     label: 'Jurusan / Prodi',
     full: 'Tingkat Jurusan / Program Studi (Teknik Informatika)',
-    badge: 'bg-slate-100 text-slate-800 border-slate-200',
+    badge: 'bg-zinc-100 text-zinc-800 border-zinc-200',
   },
   FAKULTAS: {
     label: 'Fakultas',
     full: 'Tingkat Fakultas (Sains dan Teknologi)',
-    badge: 'bg-[#BFD8E3]/30 text-[#004A6B] border-[#8CB9CC]/50',
+    badge: 'bg-[#F0F7FA] text-[#004A6B] border-[#BFD8E3]',
   },
   UNIVERSITAS: {
     label: 'Universitas',

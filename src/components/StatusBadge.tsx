@@ -22,13 +22,13 @@ export function StatusBadge({ status, size = 'md', showIcon = true }: StatusBadg
     const iconSize = size === 'sm' ? 12 : size === 'md' ? 13 : 15;
     switch (status) {
       case 'DITERIMA':
-        return <Clock size={iconSize} className="shrink-0" />;
+        return <Clock size={iconSize} strokeWidth={1.5} className="shrink-0" />;
       case 'DIPROSES':
-        return <RefreshCw size={iconSize} className="shrink-0" />;
+        return <RefreshCw size={iconSize} strokeWidth={1.5} className="shrink-0" />;
       case 'DITINDAKLANJUTI':
-        return <ArrowUpRight size={iconSize} className="shrink-0" />;
+        return <ArrowUpRight size={iconSize} strokeWidth={1.5} className="shrink-0" />;
       case 'SELESAI':
-        return <CheckCircle2 size={iconSize} className="shrink-0" />;
+        return <CheckCircle2 size={iconSize} strokeWidth={1.5} className="shrink-0" />;
       default:
         return null;
     }
@@ -36,11 +36,10 @@ export function StatusBadge({ status, size = 'md', showIcon = true }: StatusBadg
 
   return (
     <span
-      className={`inline-flex items-center rounded-md border font-normal ${meta.badgeClass} ${sizeClasses[size]}`}
+      className={`inline-flex items-center rounded-md border font-medium ${meta.badgeClass} ${sizeClasses[size]}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
-      {showIcon && getIcon()}
-      <span className="tracking-tight">{meta.label}</span>
+      {showIcon ? getIcon() : <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />}
+      <span>{meta.label}</span>
     </span>
   );
 }
