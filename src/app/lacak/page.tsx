@@ -172,25 +172,28 @@ function LacakStatusContent() {
             </div>
 
             {/* Lampiran Bukti */}
-            {aspiration.attachments && aspiration.attachments.length > 0 && (
+            {aspiration.attachments && aspiration.attachments.filter((a: any) => a.kind !== 'RESOLUTION').length > 0 && (
               <div>
                 <span className="text-xs font-mono text-zinc-500 block mb-2">
-                  Lampiran bukti ({aspiration.attachments.length} berkas)
+                  Lampiran bukti ({aspiration.attachments.filter((a: any) => a.kind !== 'RESOLUTION').length} berkas)
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {aspiration.attachments.map((att: any) => (
-                    <a
-                      key={att.id}
-                      href={att.file_path}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-medium border border-zinc-200 transition-colors"
-                    >
-                      <FileText size={13} strokeWidth={1.5} />
-                      <span className="max-w-[200px] truncate">{att.file_name}</span>
-                      <ExternalLink size={11} strokeWidth={1.5} className="text-zinc-400" />
-                    </a>
-                  ))}
+                  {aspiration.attachments
+                    .filter((a: any) => a.kind !== 'RESOLUTION')
+                    .map((att: any) => (
+                      <a
+                        key={att.id}
+                        href={att.file_path}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={att.file_name}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-medium border border-zinc-200 transition-colors"
+                      >
+                        <FileText size={13} strokeWidth={1.5} />
+                        <span className="max-w-[200px] truncate">{att.file_name}</span>
+                        <ExternalLink size={11} strokeWidth={1.5} className="text-zinc-400" />
+                      </a>
+                    ))}
                 </div>
               </div>
             )}
@@ -214,6 +217,64 @@ function LacakStatusContent() {
               </div>
             )}
 
+            {/* Bukti Penyelesaian Resmi */}
+            {((aspiration.attachments && aspiration.attachments.some((a: any) => a.kind === 'RESOLUTION')) ||
+              aspiration.resolution_drive_link) && (
+              <div className="p-4 rounded-lg bg-[#F0F7FA]/60 border border-[#BFD8E3] space-y-3">
+                <span className="text-xs font-mono font-semibold text-[#004A6B] block">
+                  Bukti penyelesaian resmi
+                </span>
+                {aspiration.attachments &&
+                  aspiration.attachments.filter((a: any) => a.kind === 'RESOLUTION').length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {aspiration.attachments
+                        .filter((a: any) => a.kind === 'RESOLUTION')
+                        .map((att: any) => {
+                          const isImage = att.file_type?.startsWith('image/');
+                          return (
+                            <a
+                              key={att.id}
+                              href={att.file_path}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              download={att.file_name}
+                              className="rounded-lg bg-white border border-[#BFD8E3] hover:border-[#004A6B] overflow-hidden flex flex-col transition-colors"
+                            >
+                              {isImage && (
+                                <div className="h-28 bg-zinc-50 border-b border-zinc-100 overflow-hidden">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={att.file_path}
+                                    alt={att.file_name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                              )}
+                              <div className="p-2.5 flex items-center justify-between gap-2 text-xs">
+                                <span className="font-medium text-zinc-900 truncate">{att.file_name}</span>
+                                <ExternalLink size={12} strokeWidth={1.5} className="text-[#004A6B] shrink-0" />
+                              </div>
+                            </a>
+                          );
+                        })}
+                    </div>
+                  )}
+
+                {aspiration.resolution_drive_link && (
+                  <a
+                    href={aspiration.resolution_drive_link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white hover:bg-zinc-50 text-[#004A6B] text-xs font-medium border border-[#BFD8E3] transition-colors"
+                  >
+                    <LinkIcon size={13} strokeWidth={1.5} />
+                    <span className="max-w-[260px] sm:max-w-md truncate">{aspiration.resolution_drive_link}</span>
+                    <ExternalLink size={11} strokeWidth={1.5} />
+                  </a>
+                )}
+              </div>
+            )}
+
             {/* Timeline */}
             <div className="pt-4 border-t border-zinc-200">
               <span className="text-xs font-mono text-zinc-500 block mb-4">
@@ -222,6 +283,7 @@ function LacakStatusContent() {
               <Timeline
                 logs={aspiration.status_logs || []}
                 responses={aspiration.responses || []}
+                dispositions={aspiration.dispositions || []}
                 currentStatus={aspiration.current_status}
               />
             </div>
@@ -238,7 +300,7 @@ function LacakStatusContent() {
 
 export default function LacakStatusPage() {
   return (
-    <Suspense fallback={<div className="max-w-3xl mx-auto px-4 py-16 text-center text-xs font-mono text-zinc-400">Memuat halaman pelacakan...</div>}>
+    <Suspense fallback={<div className="max-w-3xl mx-auto px-4 py-16 text-center text-xs font-mono text-zinc-400">Memuat halaman pelacakan</div>}>
       <LacakStatusContent />
     </Suspense>
   );

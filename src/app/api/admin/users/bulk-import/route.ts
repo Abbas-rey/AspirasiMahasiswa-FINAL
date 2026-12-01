@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma';
 import { getDefaultPassword } from '@/lib/utils';
 import { Role, TargetLevel } from '@prisma/client';
 import { sanitizeText } from '@/lib/security';
+import { parseAndValidateUsersCsv } from '@/lib/csv-import';
 
 const MAX_BULK_LIMIT = 500;
 
@@ -23,65 +24,45 @@ export async function POST(request: NextRequest) {
       scope_level?: TargetLevel | null;
       email?: string | null;
     }> = [];
+    let skippedFromParse = 0;
+    const parseRowErrors: string[] = [];
 
     if (body.users && Array.isArray(body.users)) {
       records = body.users;
     } else if (body.csv_content && typeof body.csv_content === 'string') {
-      // Parse CSV
-      const lines = body.csv_content.trim().split(/\r?\n/);
-      if (lines.length <= 1) {
-        return NextResponse.json({ error: 'Data CSV kosong atau tidak memiliki baris data.' }, { status: 400 });
+      // RFC 4180 CSV parser (handles quoted fields with commas & UTF-8 BOM)
+      const parsed = await parseAndValidateUsersCsv(body.csv_content);
+      if (parsed.headerError) {
+        return NextResponse.json({ error: parsed.headerError }, { status: 400 });
       }
 
-      const header = lines[0].split(',').map((h: string) => h.trim().toLowerCase());
-      const nimIdx = header.findIndex((h: string) => h === 'nim' || h === 'nip' || h === 'nim_nip');
-      const nameIdx = header.findIndex((h: string) => h === 'nama' || h === 'name');
-      const roleIdx = header.findIndex((h: string) => h === 'role');
-      const scopeIdx = header.findIndex((h: string) => h === 'scope' || h === 'scope_level' || h === 'unit');
-      const emailIdx = header.findIndex((h: string) => h === 'email');
-
-      if (nimIdx === -1 || nameIdx === -1) {
-        return NextResponse.json(
-          { error: 'Header CSV wajib memiliki kolom "nim_nip" (atau "nim"/"nip") dan "name" (atau "nama").' },
-          { status: 400 }
-        );
-      }
-
-      for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        const cols = line.split(',').map((c: string) => c.trim().replace(/^["']|["']$/g, ''));
-        const nim_nip = cols[nimIdx];
-        const name = cols[nameIdx];
-        let role: Role = 'MAHASISWA';
-
-        if (roleIdx !== -1 && cols[roleIdx]) {
-          const rUpper = cols[roleIdx].toUpperCase();
-          if (rUpper === 'AKADEMISI' || rUpper === 'DOSEN') role = 'AKADEMISI';
-          else if (rUpper === 'ADMIN') role = 'ADMIN';
-        }
-
-        let scope_level: TargetLevel | null = null;
-        if (scopeIdx !== -1 && cols[scopeIdx]) {
-          const sUpper = cols[scopeIdx].toUpperCase();
-          if (sUpper.includes('JURUSAN') || sUpper.includes('PRODI')) scope_level = 'JURUSAN';
-          else if (sUpper.includes('FAKULTAS')) scope_level = 'FAKULTAS';
-          else if (sUpper.includes('UNIVERSITAS') || sUpper.includes('PUSAT')) scope_level = 'UNIVERSITAS';
-        }
-
-        const email = emailIdx !== -1 && cols[emailIdx] ? cols[emailIdx] : null;
-
-        if (nim_nip && name) {
-          records.push({ nim_nip, name, role, scope_level, email });
+      for (const row of parsed.rows) {
+        if (row.valid) {
+          records.push({
+            nim_nip: row.nim_nip,
+            name: row.name,
+            role: row.role,
+            scope_level: row.scope_level,
+            email: row.email,
+          });
+        } else {
+          skippedFromParse++;
+          parseRowErrors.push(`Baris ${row.rowNumber}: ${row.errors[0]}`);
         }
       }
     }
 
     if (records.length === 0) {
-      return NextResponse.json({ error: 'Tidak ada data valid yang ditemukan untuk diimpor.' }, { status: 400 });
+      return NextResponse.json(
+        {
+          error:
+            parseRowErrors[0] || 'Tidak ada data valid yang ditemukan untuk diimpor.',
+          errors: parseRowErrors.slice(0, 10),
+        },
+        { status: 400 }
+      );
     }
 
-    // Protection against Resource / Memory Exhaustion (DoS)
     if (records.length > MAX_BULK_LIMIT) {
       return NextResponse.json(
         { error: `Jumlah data impor maksimal ${MAX_BULK_LIMIT} baris per transaksi.` },
@@ -90,8 +71,8 @@ export async function POST(request: NextRequest) {
     }
 
     let importedCount = 0;
-    let skippedCount = 0;
-    const errors: string[] = [];
+    let skippedCount = skippedFromParse;
+    const errors: string[] = [...parseRowErrors];
 
     const salt = await bcrypt.genSalt(10);
 
@@ -105,8 +86,14 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
-      const existing = await prisma.user.findUnique({
-        where: { nim_nip: cleanNimNip },
+      const existing = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { nim_nip: cleanNimNip },
+            ...(cleanEmail ? [{ email: cleanEmail }] : []),
+          ],
+        },
+        select: { id: true },
       });
 
       if (existing) {
@@ -124,15 +111,14 @@ export async function POST(request: NextRequest) {
             name: cleanName,
             email: cleanEmail,
             role: item.role || 'MAHASISWA',
-            scope_level: item.scope_level || null,
+            scope_level: item.role === 'AKADEMISI' ? item.scope_level || null : null,
             password_hash,
             must_change_pwd: true,
           },
         });
         importedCount++;
-      } catch (err: any) {
+      } catch {
         skippedCount++;
-        // Sanitized error message: Never leak raw database error strings to client
         errors.push(`Gagal menambahkan ${cleanNimNip}: Data tidak valid atau terjadi konflik email.`);
       }
     }
@@ -142,7 +128,7 @@ export async function POST(request: NextRequest) {
       message: `Impor massal selesai: ${importedCount} user ditambahkan, ${skippedCount} dilewati.`,
       imported: importedCount,
       skipped: skippedCount,
-      errors: errors.slice(0, 5),
+      errors: errors.slice(0, 10),
     });
   } catch (error) {
     console.error('Bulk import error:', error);

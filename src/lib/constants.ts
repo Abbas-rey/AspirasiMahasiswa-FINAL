@@ -14,14 +14,24 @@ export const STATUS_META: Record<
   }
 > = {
   DITERIMA: {
-    label: 'Diterima',
-    description: 'Aspirasi telah masuk ke dalam sistem dan terverifikasi.',
+    label: 'Diajukan',
+    description: 'Aspirasi telah masuk ke dalam sistem dan diterima di ranah tujuan.',
     badgeClass: 'bg-[#F0F7FA] text-[#004A6B] border-[#BFD8E3]',
     bgClass: 'bg-[#BFD8E3]',
     textClass: 'text-[#004A6B]',
     borderClass: 'border-[#8CB9CC]',
     dotClass: 'bg-[#004A6B]',
     hex: '#004A6B',
+  },
+  DIALIHKAN: {
+    label: 'Dialihkan',
+    description: 'Aspirasi didisposisikan ke unit/ranah lain yang lebih berwenang.',
+    badgeClass: 'bg-sky-50 text-sky-900 border-sky-300',
+    bgClass: 'bg-sky-600',
+    textClass: 'text-sky-900',
+    borderClass: 'border-sky-300',
+    dotClass: 'bg-sky-600',
+    hex: '#0284C7',
   },
   DIPROSES: {
     label: 'Diproses',
@@ -52,6 +62,16 @@ export const STATUS_META: Record<
     borderClass: 'border-emerald-300',
     dotClass: 'bg-emerald-600',
     hex: '#059669',
+  },
+  DITOLAK: {
+    label: 'Ditolak',
+    description: 'Aspirasi tidak dapat diproses lebih lanjut disertai alasan resmi.',
+    badgeClass: 'bg-red-50 text-red-900 border-red-300',
+    bgClass: 'bg-red-600',
+    textClass: 'text-red-900',
+    borderClass: 'border-red-300',
+    dotClass: 'bg-red-600',
+    hex: '#DC2626',
   },
 };
 

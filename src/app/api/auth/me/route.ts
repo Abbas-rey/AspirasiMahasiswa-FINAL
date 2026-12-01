@@ -42,6 +42,7 @@ export async function GET() {
       nim_nip: true,
       name: true,
       email: true,
+      avatar_url: true,
       role: true,
       scope_level: true,
       must_change_pwd: true,

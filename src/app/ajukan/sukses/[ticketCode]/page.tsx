@@ -104,7 +104,7 @@ export default function AjukanSuksesPage() {
             </button>
           </div>
           <p className="text-xs text-zinc-600 mt-2 font-mono" role="status" aria-live="polite">
-            {copied ? 'Kode tiket tersalin ke clipboard.' : 'Simpan kode ini untuk melacak status penanganan sewaktu-waktu.'}
+            {copied ? 'Kode tiket tersalin ke clipboard' : 'Simpan kode ini untuk melacak status penanganan'}
           </p>
         </div>
 
@@ -132,19 +132,19 @@ export default function AjukanSuksesPage() {
           </div>
         ) : (
           aspiration && (
-            <div className="text-left p-4 rounded-lg bg-zinc-50 border border-zinc-200 mb-6 max-w-md mx-auto text-xs space-y-2 animate-in fade-in duration-300">
+            <div className="text-left p-4 rounded-lg bg-zinc-50 border border-zinc-200 mb-6 max-w-md mx-auto text-xs space-y-2">
               <div className="flex justify-between items-center pb-2 border-b border-zinc-200">
-                <span className="text-zinc-500">Status saat ini:</span>
+                <span className="text-zinc-500">Status saat ini</span>
                 <StatusBadge status={aspiration.current_status} size="sm" />
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-zinc-500">Judul laporan:</span>
+                <span className="text-zinc-500">Judul laporan</span>
                 <span className="font-medium text-zinc-950 truncate max-w-[200px]">
                   {aspiration.title}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-zinc-500">Tingkat tujuan:</span>
+                <span className="text-zinc-500">Tingkat tujuan</span>
                 <span className="font-medium text-zinc-900">
                   {TARGET_LEVEL_LABELS[aspiration.target_level as keyof typeof TARGET_LEVEL_LABELS]?.label || aspiration.target_level}
                 </span>
@@ -157,16 +157,16 @@ export default function AjukanSuksesPage() {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
           <Link
             href="/dashboard/mahasiswa"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#00638E] hover:bg-[#004A6B] text-white text-xs font-semibold transition-colors shadow-xs"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white text-xs font-semibold transition-colors"
           >
-            <LayoutDashboard size={14} />
+            <LayoutDashboard size={14} strokeWidth={1.5} />
             <span>Kembali ke dasbor</span>
           </Link>
           <Link
             href={`/lacak?code=${ticketCode}`}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-[#BFD8E3]/20 text-[#004A6B] hover:border-[#00638E] text-xs font-semibold transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-zinc-300 bg-white hover:bg-[#F0F7FA] text-[#004A6B] hover:border-[#004A6B] text-xs font-semibold transition-colors"
           >
-            <Search size={14} />
+            <Search size={14} strokeWidth={1.5} />
             <span>Lacak progres tiket</span>
           </Link>
         </div>

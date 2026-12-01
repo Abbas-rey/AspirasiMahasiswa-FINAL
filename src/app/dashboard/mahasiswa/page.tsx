@@ -210,10 +210,12 @@ export default function MahasiswaDashboard() {
                 className="px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 bg-white focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 w-full sm:w-auto"
               >
                 <option value="ALL">Semua status</option>
-                <option value="DITERIMA">Diterima</option>
+                <option value="DITERIMA">Diajukan</option>
+                <option value="DIALIHKAN">Dialihkan</option>
                 <option value="DIPROSES">Diproses</option>
                 <option value="DITINDAKLANJUTI">Ditindaklanjuti</option>
                 <option value="SELESAI">Selesai</option>
+                <option value="DITOLAK">Ditolak</option>
               </select>
             </div>
           </div>
@@ -370,7 +372,7 @@ export default function MahasiswaDashboard() {
               <div className="flex justify-between items-center">
                 <span className="text-zinc-500">Sedang diproses</span>
                 <span className="font-mono font-medium text-zinc-800 tabular-nums">
-                  {aspirations.filter((a) => a.current_status === 'DIPROSES' || a.current_status === 'DITINDAKLANJUTI').length}
+                  {aspirations.filter((a) => ['DIALIHKAN', 'DIPROSES', 'DITINDAKLANJUTI'].includes(a.current_status)).length}
                 </span>
               </div>
               <div className="flex justify-between items-center">
@@ -383,7 +385,7 @@ export default function MahasiswaDashboard() {
           </div>
 
           {/* Privacy Reassurance Card */}
-          <div className="rounded-xl p-5 bg-gradient-to-br from-[#000000] via-[#004A6B] to-[#00638E] text-white border border-[#004A6B]">
+          <div className="rounded-xl p-5 bg-[#004A6B] text-white border border-[#00364E]">
             <h4 className="text-xs font-semibold text-white mb-1.5">
               Bisa anonim, tetap terlacak oleh Anda
             </h4>
@@ -402,8 +404,8 @@ export default function MahasiswaDashboard() {
 
       {/* Modal Detail Aspirasi */}
       {selectedAspiration && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/40 backdrop-blur-sm">
-          <div className="bg-white rounded-xl max-w-2xl w-full p-6 border border-zinc-200 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-6 border border-zinc-200 shadow-card-hover max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 mb-5">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs text-zinc-700 bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200">
@@ -458,25 +460,28 @@ export default function MahasiswaDashboard() {
               </p>
             </div>
 
-            {selectedAspiration.attachments && selectedAspiration.attachments.length > 0 && (
+            {selectedAspiration.attachments && selectedAspiration.attachments.filter((a: any) => a.kind !== 'RESOLUTION').length > 0 && (
               <div className="mb-5">
                 <span className="text-xs font-mono text-zinc-500 block mb-2">
-                  Lampiran bukti ({selectedAspiration.attachments.length} berkas)
+                  Lampiran bukti Anda ({selectedAspiration.attachments.filter((a: any) => a.kind !== 'RESOLUTION').length} berkas)
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {selectedAspiration.attachments.map((att: any) => (
-                    <a
-                      key={att.id}
-                      href={att.file_path}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-medium border border-zinc-200 transition-colors"
-                    >
-                      <FileText size={13} strokeWidth={1.5} />
-                      <span className="max-w-[200px] truncate">{att.file_name}</span>
-                      <ExternalLink size={11} strokeWidth={1.5} className="text-zinc-400" />
-                    </a>
-                  ))}
+                  {selectedAspiration.attachments
+                    .filter((a: any) => a.kind !== 'RESOLUTION')
+                    .map((att: any) => (
+                      <a
+                        key={att.id}
+                        href={att.file_path}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={att.file_name}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-medium border border-zinc-200 transition-colors"
+                      >
+                        <FileText size={13} strokeWidth={1.5} />
+                        <span className="max-w-[200px] truncate">{att.file_name}</span>
+                        <ExternalLink size={11} strokeWidth={1.5} className="text-zinc-400" />
+                      </a>
+                    ))}
                 </div>
               </div>
             )}
@@ -485,7 +490,7 @@ export default function MahasiswaDashboard() {
             {selectedAspiration.drive_link && (
               <div className="mb-5">
                 <span className="text-xs font-mono text-zinc-500 block mb-2">
-                  Tautan bukti Google Drive / Cloud
+                  Tautan bukti Google Drive / Cloud Anda
                 </span>
                 <a
                   href={selectedAspiration.drive_link}
@@ -500,6 +505,64 @@ export default function MahasiswaDashboard() {
               </div>
             )}
 
+            {/* Bukti Penyelesaian Resmi dari Akademisi */}
+            {((selectedAspiration.attachments && selectedAspiration.attachments.some((a: any) => a.kind === 'RESOLUTION')) ||
+              selectedAspiration.resolution_drive_link) && (
+              <div className="mb-5 p-4 rounded-lg bg-[#F0F7FA]/60 border border-[#BFD8E3] space-y-3">
+                <span className="text-xs font-mono font-semibold text-[#004A6B] block">
+                  Bukti penyelesaian resmi
+                </span>
+                {selectedAspiration.attachments &&
+                  selectedAspiration.attachments.filter((a: any) => a.kind === 'RESOLUTION').length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {selectedAspiration.attachments
+                        .filter((a: any) => a.kind === 'RESOLUTION')
+                        .map((att: any) => {
+                          const isImage = att.file_type?.startsWith('image/');
+                          return (
+                            <a
+                              key={att.id}
+                              href={att.file_path}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              download={att.file_name}
+                              className="rounded-lg bg-white border border-[#BFD8E3] hover:border-[#004A6B] overflow-hidden flex flex-col transition-colors"
+                            >
+                              {isImage && (
+                                <div className="h-28 bg-zinc-50 border-b border-zinc-100 overflow-hidden">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={att.file_path}
+                                    alt={att.file_name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                              )}
+                              <div className="p-2.5 flex items-center justify-between gap-2 text-xs">
+                                <span className="font-medium text-zinc-900 truncate">{att.file_name}</span>
+                                <ExternalLink size={12} strokeWidth={1.5} className="text-[#004A6B] shrink-0" />
+                              </div>
+                            </a>
+                          );
+                        })}
+                    </div>
+                  )}
+
+                {selectedAspiration.resolution_drive_link && (
+                  <a
+                    href={selectedAspiration.resolution_drive_link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white hover:bg-zinc-50 text-[#004A6B] text-xs font-medium border border-[#BFD8E3] transition-colors"
+                  >
+                    <LinkIcon size={13} strokeWidth={1.5} />
+                    <span className="max-w-[260px] sm:max-w-md truncate">{selectedAspiration.resolution_drive_link}</span>
+                    <ExternalLink size={11} strokeWidth={1.5} />
+                  </a>
+                )}
+              </div>
+            )}
+
             {/* Perjalanan Status */}
             <div className="pt-4 border-t border-zinc-200">
               <span className="text-xs font-mono text-zinc-500 block mb-3">
@@ -508,6 +571,7 @@ export default function MahasiswaDashboard() {
               <Timeline
                 logs={selectedAspiration.status_logs || []}
                 responses={selectedAspiration.responses || []}
+                dispositions={selectedAspiration.dispositions || []}
                 currentStatus={selectedAspiration.current_status}
               />
             </div>
@@ -536,8 +600,8 @@ export default function MahasiswaDashboard() {
 
       {/* Modal Konfirmasi Hapus Aspirasi */}
       {aspirationToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 border border-zinc-200 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 border border-zinc-200 shadow-card-hover">
             <div className="w-10 h-10 rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto mb-3">
               <Trash2 size={18} strokeWidth={1.5} />
             </div>

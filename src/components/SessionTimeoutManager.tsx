@@ -251,8 +251,8 @@ export function SessionTimeoutManager() {
   const formattedCountdown = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-sm">
-      <div role="alertdialog" aria-modal="true" aria-labelledby="stm-title" className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-zinc-200">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-zinc-950/45">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="stm-title" className="bg-white rounded-xl max-w-md w-full p-6 shadow-card-hover border border-zinc-200">
         <div className="w-11 h-11 rounded-xl bg-[#F0F7FA] border border-[#BFD8E3] flex items-center justify-center text-[#004A6B] mb-4">
           <Clock size={20} strokeWidth={1.5} />
         </div>

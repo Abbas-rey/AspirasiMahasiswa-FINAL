@@ -147,19 +147,19 @@ function LoginForm() {
 
       {/* Forgot Password Modal */}
       {showForgotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-zinc-200">
-            <h4 className="text-base font-bold text-zinc-900 mb-2">Bantuan Lupa Password</h4>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-card-hover border border-zinc-200">
+            <h4 className="text-base font-semibold text-zinc-950 mb-2">Bantuan lupa password</h4>
             <p className="text-xs text-zinc-600 leading-relaxed mb-4">
-              Password default sistem adalah <code>Uin</code> diikuti nomor NIM/NIP Anda (contoh: <code>Uin1251420044</code>).
+              Password default sistem adalah <code className="font-mono text-zinc-900">Uin</code> diikuti nomor NIM/NIP Anda (contoh: <code className="font-mono text-zinc-900">Uin1251420044</code>).
               <br /><br />
-              Jika Anda sudah pernah mengganti password dan lupa, silakan hubungi <strong>Administrator Sistem ASMA</strong> atau <strong>Bagian Akademik Fakultas</strong> untuk melakukan permohonan reset password ke default.
+              Jika Anda sudah pernah mengganti password dan lupa, silakan hubungi <strong className="font-semibold text-zinc-900">Administrator Sistem ASMA</strong> atau <strong className="font-semibold text-zinc-900">Bagian Akademik Fakultas</strong> untuk permohonan reset password ke default.
             </p>
             <button
               onClick={() => setShowForgotModal(false)}
-              className="w-full py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-semibold hover:bg-zinc-800 transition"
+              className="w-full py-2.5 rounded-lg bg-[#004A6B] text-white text-xs font-semibold hover:bg-[#00364E] transition-colors"
             >
-              Saya Mengerti
+              Saya mengerti
             </button>
           </div>
         </div>
@@ -189,7 +189,7 @@ function LoginForm() {
                 Masuk ke Akun Anda
               </h2>
               <p className="text-xs text-zinc-600 mt-1 font-normal">
-                Gunakan NIM bagi Mahasiswa atau NIP bagi Dosen / Tenaga Kependidikan.
+                Gunakan NIM bagi Mahasiswa atau NIP bagi Dosen / Tenaga Kependidikan
               </p>
             </div>
 
@@ -292,7 +292,7 @@ function LoginForm() {
                     onClick={() => setShowForgotModal(true)}
                     className="text-xs text-[#004A6B] hover:text-[#00364E] hover:underline font-medium"
                   >
-                    Lupa Password?
+                    Lupa password?
                   </button>
                 </div>
                 <div className="relative">
@@ -350,12 +350,10 @@ function LoginForm() {
           </div>
         </div>
 
-        {/* Right Side: Deep Dark Azure Gradient Panel */}
-        <div className="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-[#000000] via-[#004A6B] to-[#00638E] p-10 flex-col justify-between text-white relative overflow-hidden">
-          <div aria-hidden className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#8CB9CC]/25 blur-3xl" />
-          <div aria-hidden className="absolute -bottom-20 -left-10 w-56 h-56 rounded-full bg-[#BFD8E3]/20 blur-3xl" />
+        {/* Right Side: Official Civic Azure Panel */}
+        <div className="hidden lg:flex lg:col-span-5 bg-[#004A6B] border-l border-[#00364E] p-10 flex-col justify-between text-white">
           {/* Top label */}
-          <div className="flex items-center gap-2 relative">
+          <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#8CB9CC]" />
             <span className="text-xs font-mono font-medium text-[#BFD8E3]">
               Sistem keamanan terpadu
@@ -363,7 +361,7 @@ function LoginForm() {
           </div>
 
           {/* Center Text */}
-          <div className="space-y-3 my-auto relative">
+          <div className="space-y-3 my-auto">
             <h3 className="text-2xl font-semibold leading-snug tracking-tight">
               Ruang aman menyuarakan perubahan
             </h3>
@@ -373,7 +371,7 @@ function LoginForm() {
           </div>
 
           {/* Bottom Info Box */}
-          <div className="p-4 rounded-xl bg-white/10 border border-white/15 text-xs text-[#BFD8E3] space-y-1.5 relative">
+          <div className="p-4 rounded-xl bg-[#00364E] border border-white/15 text-xs text-[#BFD8E3] space-y-1.5">
             <p className="font-semibold text-white">Jaminan perlindungan akun</p>
             <p className="leading-relaxed">
               Mode anonim menyensor nama, NIM, dan email Anda sepenuhnya dari tampilan peninjau maupun publik.
@@ -387,7 +385,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-zinc-400">Memuat formulir login...</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-zinc-400">Memuat formulir login</div>}>
       <LoginForm />
     </Suspense>
   );

@@ -1,7 +1,7 @@
 import React from 'react';
 import { AspirationStatus } from '@prisma/client';
 import { STATUS_META } from '@/lib/constants';
-import { Clock, RefreshCw, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { Clock, RefreshCw, ArrowUpRight, CheckCircle2, ArrowRightLeft, XCircle } from 'lucide-react';
 
 interface StatusBadgeProps {
   status: AspirationStatus;
@@ -23,12 +23,16 @@ export function StatusBadge({ status, size = 'md', showIcon = true }: StatusBadg
     switch (status) {
       case 'DITERIMA':
         return <Clock size={iconSize} strokeWidth={1.5} className="shrink-0" />;
+      case 'DIALIHKAN':
+        return <ArrowRightLeft size={iconSize} strokeWidth={1.5} className="shrink-0" />;
       case 'DIPROSES':
         return <RefreshCw size={iconSize} strokeWidth={1.5} className="shrink-0" />;
       case 'DITINDAKLANJUTI':
         return <ArrowUpRight size={iconSize} strokeWidth={1.5} className="shrink-0" />;
       case 'SELESAI':
         return <CheckCircle2 size={iconSize} strokeWidth={1.5} className="shrink-0" />;
+      case 'DITOLAK':
+        return <XCircle size={iconSize} strokeWidth={1.5} className="shrink-0" />;
       default:
         return null;
     }

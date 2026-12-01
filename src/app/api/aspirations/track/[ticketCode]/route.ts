@@ -43,14 +43,28 @@ export async function GET(
         updated_at: true,
         is_anonymous: true,
         drive_link: true,
+        resolution_drive_link: true,
         attachments: {
           select: {
             id: true,
+            kind: true,
             file_name: true,
             file_path: true,
             file_type: true,
             file_size: true,
           },
+          orderBy: { uploaded_at: 'asc' },
+        },
+        dispositions: {
+          select: {
+            id: true,
+            from_level: true,
+            to_level: true,
+            note: true,
+            transferred_by_name: true,
+            created_at: true,
+          },
+          orderBy: { created_at: 'asc' },
         },
         category: {
           select: {

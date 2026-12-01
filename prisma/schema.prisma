@@ -21,26 +21,36 @@ enum TargetLevel {
 
 enum AspirationStatus {
   DITERIMA
+  DIALIHKAN
   DIPROSES
   DITINDAKLANJUTI
   SELESAI
+  DITOLAK
+}
+
+enum AttachmentKind {
+  SUBMISSION
+  RESOLUTION
 }
 
 model User {
-  id                 String       @id @default(uuid())
-  nim_nip            String       @unique
-  name               String
-  email              String?      @unique
-  password_hash      String
-  role               Role         @default(MAHASISWA)
-  scope_level        TargetLevel? // Opsional untuk Akademisi (Jurusan/Fakultas/Universitas)
-  must_change_pwd    Boolean      @default(true)
-  created_at         DateTime     @default(now())
-  updated_at         DateTime     @updatedAt
+  id                    String               @id @default(uuid())
+  nim_nip               String               @unique
+  name                  String
+  email                 String?              @unique
+  avatar_url            String?              @db.Text
+  password_hash         String
+  role                  Role                 @default(MAHASISWA)
+  scope_level           TargetLevel?         // Opsional untuk Akademisi (Jurusan/Fakultas/Universitas)
+  must_change_pwd       Boolean              @default(true)
+  created_at            DateTime             @default(now())
+  updated_at            DateTime             @updatedAt
 
-  aspirations        Aspiration[]
-  responses          Response[]
-  sessions           UserSession[]
+  aspirations           Aspiration[]
+  responses             Response[]
+  sessions              UserSession[]
+  dispositions          DispositionLog[]
+  password_reset_tokens PasswordResetToken[]
 }
 
 model Category {
@@ -51,38 +61,60 @@ model Category {
 }
 
 model Aspiration {
-  id             String           @id @default(uuid())
-  ticket_code    String           @unique // Format: ASP-YYYY-XXXXXX
-  user_id        String
-  category_id    Int
-  target_level   TargetLevel      @default(JURUSAN)
-  is_anonymous   Boolean          @default(false)
-  title          String           @db.VarChar(120)
-  description    String           @db.Text
-  incident_date  DateTime
-  incident_time  String
-  current_status AspirationStatus @default(DITERIMA)
-  drive_link     String?          @db.Text
-  created_at     DateTime         @default(now())
-  updated_at     DateTime         @updatedAt
+  id                    String           @id @default(uuid())
+  ticket_code           String           @unique // Format: ASP-YYYY-XXXXXX
+  user_id               String
+  category_id           Int
+  target_level          TargetLevel      @default(JURUSAN)
+  is_anonymous          Boolean          @default(false)
+  title                 String           @db.VarChar(120)
+  description           String           @db.Text
+  incident_date         DateTime
+  incident_time         String
+  current_status        AspirationStatus @default(DITERIMA)
+  drive_link            String?          @db.Text
+  resolution_drive_link String?          @db.Text
+  created_at            DateTime         @default(now())
+  updated_at            DateTime         @updatedAt
 
-  user           User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  category       Category         @relation(fields: [category_id], references: [id])
-  attachments    Attachment[]
-  status_logs    StatusLog[]
-  responses      Response[]
+  user                  User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  category              Category         @relation(fields: [category_id], references: [id])
+  attachments           Attachment[]
+  status_logs           StatusLog[]
+  responses             Response[]
+  dispositions          DispositionLog[]
 }
 
 model Attachment {
-  id            String     @id @default(uuid())
-  aspiration_id String
-  file_name     String
-  file_path     String
-  file_type     String
-  file_size     Int
-  uploaded_at   DateTime   @default(now())
+  id             String         @id @default(uuid())
+  aspiration_id  String
+  kind           AttachmentKind @default(SUBMISSION)
+  uploaded_by_id String?
+  file_name      String
+  file_path      String         @db.Text
+  file_type      String
+  file_size      Int
+  uploaded_at    DateTime       @default(now())
 
-  aspiration    Aspiration @relation(fields: [aspiration_id], references: [id], onDelete: Cascade)
+  aspiration     Aspiration     @relation(fields: [aspiration_id], references: [id], onDelete: Cascade)
+}
+
+model DispositionLog {
+  id                  String      @id @default(uuid())
+  aspiration_id       String
+  from_level          TargetLevel
+  to_level            TargetLevel
+  note                String      @db.Text
+  transferred_by      String?
+  transferred_by_name String
+  created_at          DateTime    @default(now())
+
+  aspiration          Aspiration  @relation(fields: [aspiration_id], references: [id], onDelete: Cascade)
+  actor               User?       @relation(fields: [transferred_by], references: [id], onDelete: SetNull)
+
+  @@index([aspiration_id])
+  @@index([from_level])
+  @@index([to_level])
 }
 
 model StatusLog {
@@ -97,14 +129,29 @@ model StatusLog {
 }
 
 model Response {
-  id            String     @id @default(uuid())
-  aspiration_id String
-  responder_id  String
-  response_text String     @db.Text
-  responded_at  DateTime   @default(now())
+  id             String     @id @default(uuid())
+  aspiration_id  String
+  responder_id   String?
+  responder_name String?
+  response_text  String     @db.Text
+  responded_at   DateTime   @default(now())
 
-  aspiration    Aspiration @relation(fields: [aspiration_id], references: [id], onDelete: Cascade)
-  responder     User       @relation(fields: [responder_id], references: [id])
+  aspiration     Aspiration @relation(fields: [aspiration_id], references: [id], onDelete: Cascade)
+  responder      User?      @relation(fields: [responder_id], references: [id], onDelete: SetNull)
+}
+
+model PasswordResetToken {
+  id         String    @id @default(uuid())
+  user_id    String
+  token_hash String    @unique
+  expires_at DateTime
+  used_at    DateTime?
+  created_at DateTime  @default(now())
+
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([expires_at])
 }
 
 model UserSession {

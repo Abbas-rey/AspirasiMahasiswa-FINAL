@@ -8,16 +8,15 @@ import {
   Menu,
   X,
   LogOut,
-  User,
   ChevronRight,
   Search,
-  CheckCircle2,
 } from 'lucide-react';
 
 interface CurrentUser {
   id: string;
   name: string;
   nim_nip: string;
+  avatar_url?: string | null;
   role: 'MAHASISWA' | 'AKADEMISI' | 'ADMIN';
   scope_level?: string | null;
   must_change_pwd?: boolean;
@@ -104,6 +103,14 @@ export function Navbar() {
       }
     };
     checkUser();
+
+    const handleProfileUpdated = () => {
+      checkUser();
+    };
+    window.addEventListener('asma-profile-updated', handleProfileUpdated);
+    return () => {
+      window.removeEventListener('asma-profile-updated', handleProfileUpdated);
+    };
   }, [pathname]);
 
   const handleLogout = async () => {
@@ -159,7 +166,6 @@ export function Navbar() {
     }
 
     if (currentUser.role === 'MAHASISWA') {
-      // Role Mahasiswa: 3 menu items (clean text labels without icons)
       return [
         {
           label: 'Beranda',
@@ -176,11 +182,15 @@ export function Navbar() {
           href: '/lacak',
           match: (p: string) => p.startsWith('/lacak'),
         },
+        {
+          label: 'Profil',
+          href: '/profil',
+          match: (p: string) => p.startsWith('/profil'),
+        },
       ];
     }
 
     if (currentUser.role === 'AKADEMISI') {
-      // Role Akademisi: Reviewer menu
       return [
         {
           label: 'Beranda',
@@ -192,11 +202,15 @@ export function Navbar() {
           href: '/lacak',
           match: (p: string) => p.startsWith('/lacak'),
         },
+        {
+          label: 'Profil',
+          href: '/profil',
+          match: (p: string) => p.startsWith('/profil'),
+        },
       ];
     }
 
     if (currentUser.role === 'ADMIN') {
-      // Role Admin: Management menu
       return [
         {
           label: 'Beranda',
@@ -207,6 +221,11 @@ export function Navbar() {
           label: 'Lacak Aspirasi',
           href: '/lacak',
           match: (p: string) => p.startsWith('/lacak'),
+        },
+        {
+          label: 'Profil',
+          href: '/profil',
+          match: (p: string) => p.startsWith('/profil'),
         },
       ];
     }
@@ -336,11 +355,21 @@ export function Navbar() {
             ) : currentUser ? (
               <div className="flex items-center gap-2.5">
                 <Link
-                  href={getDashboardLink()}
+                  href="/profil"
+                  title="Buka pengaturan profil & akun"
                   className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-200 hover:border-[#8CB9CC] bg-zinc-50 hover:bg-[#F0F7FA] text-zinc-800 transition-colors text-xs font-medium"
                 >
-                  <div className="w-6 h-6 rounded-md bg-[#004A6B] text-white flex items-center justify-center text-xs font-semibold">
-                    {currentUser.name.charAt(0)}
+                  <div className="w-6 h-6 rounded-md bg-[#004A6B] text-white flex items-center justify-center text-xs font-semibold overflow-hidden">
+                    {currentUser.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={currentUser.avatar_url}
+                        alt={currentUser.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      currentUser.name.charAt(0)
+                    )}
                   </div>
                   <span className="max-w-[120px] truncate">{currentUser.name.split(' ')[0]}</span>
                   <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#BFD8E3]/40 text-[#004A6B]">
@@ -391,10 +420,10 @@ export function Navbar() {
             )}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-100 transition"
+              className="p-2 rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-100 transition-colors"
               aria-label="Toggle menu"
             >
-              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              {mobileMenuOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
             </button>
           </div>
         </div>

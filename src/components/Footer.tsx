@@ -29,7 +29,7 @@ export function Footer() {
               Wadah resmi penyaluran kritik, saran, dan keluhan civitas akademika UIN Syarif Hidayatullah Jakarta kepada tingkat Jurusan, Fakultas, hingga Universitas dengan jaminan privasi dan transparansi pelacakan.
             </p>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F0F7FA] border border-[#BFD8E3] text-[#004A6B] text-xs font-medium">
-              <ShieldCheck size={14} strokeWidth={1.5} className="text-[#00638E]" />
+              <ShieldCheck size={15} strokeWidth={1.5} className="text-[#004A6B]" />
               <span>Privasi terlindungi</span>
             </div>
           </div>
@@ -79,7 +79,7 @@ export function Footer() {
                 <span>Fakultas (Dekanat & KTU)</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#00638E]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4D93B3]" />
                 <span>Rektorat & Biro Universitas</span>
               </li>
               <li className="flex items-center gap-2">
@@ -99,7 +99,7 @@ export function Footer() {
               </div>
               <div className="flex items-center gap-2">
                 <Mail size={15} strokeWidth={1.5} className="text-zinc-400 shrink-0" />
-                <a href="mailto:akademik@uinjkt.ac.id" className="hover:text-[#00638E] transition-colors">
+                <a href="mailto:akademik@uinjkt.ac.id" className="hover:text-[#004A6B] transition-colors">
                   akademik@uinjkt.ac.id
                 </a>
               </div>
@@ -115,7 +115,7 @@ export function Footer() {
                   className="inline-flex items-center gap-1 text-[#004A6B] hover:text-[#00364E] font-medium transition-colors"
                 >
                   <span>Portal Resmi UIN Jakarta</span>
-                  <ExternalLink size={12} strokeWidth={1.5} />
+                  <ExternalLink size={14} strokeWidth={1.5} />
                 </a>
               </div>
             </div>

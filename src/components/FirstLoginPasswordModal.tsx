@@ -108,8 +108,8 @@ export function FirstLoginPasswordModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div role="dialog" aria-modal="true" aria-labelledby="flm-title" className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-zinc-200 relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45">
+      <div role="dialog" aria-modal="true" aria-labelledby="flm-title" className="bg-white rounded-xl max-w-md w-full p-6 shadow-card-hover border border-zinc-200 relative">
         <div className="text-center mb-5">
           <h3 id="flm-title" className="text-lg font-semibold text-zinc-950 tracking-tight">
             Perbarui Password Akun
@@ -139,7 +139,7 @@ export function FirstLoginPasswordModal({
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Password baru"
                 required
-                className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#00638E]/20 focus:border-[#00638E] transition-colors pr-10"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#004A6B]/20 focus:border-[#004A6B] transition-colors pr-10"
               />
               <button
                 type="button"
@@ -162,7 +162,7 @@ export function FirstLoginPasswordModal({
                 <div key={c.label} className="flex items-center gap-1.5 text-xs">
                   {c.valid ? (
                     <div className="w-3.5 h-3.5 rounded-full bg-[#BFD8E3]/60 text-[#004A6B] flex items-center justify-center shrink-0">
-                      <Check size={10} strokeWidth={2.5} />
+                      <Check size={10} strokeWidth={1.5} />
                     </div>
                   ) : (
                     <div className="w-3.5 h-3.5 rounded-full bg-zinc-200 text-zinc-500 flex items-center justify-center shrink-0">
@@ -188,7 +188,7 @@ export function FirstLoginPasswordModal({
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Ketik ulang password baru"
               required
-              className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#00638E]/20 focus:border-[#00638E] transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#004A6B]/20 focus:border-[#004A6B] transition-colors"
             />
             {confirmPassword.length > 0 && (
               <p className={`text-xs mt-1 flex items-center gap-1 ${passwordsMatch ? 'text-emerald-700 font-medium' : 'text-red-600'}`}>

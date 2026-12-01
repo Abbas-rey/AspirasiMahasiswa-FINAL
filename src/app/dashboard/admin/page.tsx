@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  Users,
   UserPlus,
   Upload,
   RefreshCw,
@@ -11,15 +10,26 @@ import {
   Search,
   CheckCircle2,
   AlertCircle,
-  Clock,
   X,
-  Building2,
-  Layers,
+  Download,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { TARGET_LEVEL_LABELS } from '@/lib/constants';
 import { Role, TargetLevel } from '@prisma/client';
 
+interface CsvPreviewRow {
+  rowNumber: number;
+  nim_nip: string;
+  name: string;
+  email: string | null;
+  role: Role;
+  scope_level: TargetLevel | null;
+  valid: boolean;
+  errors: string[];
+}
+
 export default function AdminDashboard() {
+  const [currentAdminId, setCurrentAdminId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'stats' | 'users'>('stats');
   const [stats, setStats] = useState<any | null>(null);
   const [users, setUsers] = useState<any[]>([]);
@@ -28,9 +38,12 @@ export default function AdminDashboard() {
   const [statsError, setStatsError] = useState<string | null>(null);
   const [usersError, setUsersError] = useState<string | null>(null);
 
-  // User list filters
+  // User list filters & bulk selection
   const [searchUser, setSearchUser] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
@@ -46,11 +59,25 @@ export default function AdminDashboard() {
   const [customPassword, setCustomPassword] = useState('');
   const [addLoading, setAddLoading] = useState(false);
 
-  // Bulk Import Form
+  // Bulk Import CSV + Preview state
   const [bulkCsv, setBulkCsv] = useState('');
   const [bulkLoading, setBulkLoading] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [csvPreviewError, setCsvPreviewError] = useState<string | null>(null);
+  const [csvPreviewRows, setCsvPreviewRows] = useState<CsvPreviewRow[] | null>(null);
+  const [csvPreviewSummary, setCsvPreviewSummary] = useState<{
+    total: number;
+    valid: number;
+    invalid: number;
+  } | null>(null);
 
   useEffect(() => {
+    fetch('/api/auth/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.user?.id) setCurrentAdminId(d.user.id);
+      })
+      .catch(() => {});
     fetchStats();
     fetchUsers();
   }, []);
@@ -143,9 +170,49 @@ export default function AdminDashboard() {
     }
   };
 
+  const handlePreviewCsv = async (contentToParse?: string) => {
+    const csvText = contentToParse !== undefined ? contentToParse : bulkCsv;
+    if (!csvText.trim()) return;
+
+    setPreviewLoading(true);
+    setCsvPreviewError(null);
+    setCsvPreviewRows(null);
+    setCsvPreviewSummary(null);
+
+    try {
+      const res = await fetch('/api/admin/users/bulk-import/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ csv_content: csvText }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal mem-parsing CSV.');
+      }
+      setCsvPreviewRows(data.rows || []);
+      setCsvPreviewSummary(data.summary || null);
+    } catch (err: any) {
+      setCsvPreviewError(err.message || 'Gagal membaca data CSV.');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   const handleBulkImport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!bulkCsv.trim()) return;
+
+    // If preview has not been loaded yet, run preview first so admin verifies parsed rows
+    if (!csvPreviewRows) {
+      await handlePreviewCsv();
+      return;
+    }
+
+    const validRows = csvPreviewRows.filter((r) => r.valid);
+    if (validRows.length === 0) {
+      setCsvPreviewError('Tidak ada baris valid untuk diimpor.');
+      return;
+    }
 
     setBulkLoading(true);
     setActionNotice(null);
@@ -154,7 +221,15 @@ export default function AdminDashboard() {
       const res = await fetch('/api/admin/users/bulk-import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ csv_content: bulkCsv }),
+        body: JSON.stringify({
+          users: validRows.map((r) => ({
+            nim_nip: r.nim_nip,
+            name: r.name,
+            email: r.email,
+            role: r.role,
+            scope_level: r.scope_level,
+          })),
+        }),
       });
 
       const data = await res.json();
@@ -162,14 +237,90 @@ export default function AdminDashboard() {
 
       setShowBulkModal(false);
       setBulkCsv('');
+      setCsvPreviewRows(null);
+      setCsvPreviewSummary(null);
+      setCsvPreviewError(null);
+      setActionNotice({ type: 'success', message: data.message });
+      fetchUsers();
+      fetchStats();
+    } catch (err: any) {
+      setCsvPreviewError(err.message || 'Gagal memproses impor massal.');
+    } finally {
+      setBulkLoading(false);
+    }
+  };
+
+  const handleCsvFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === 'string' ? reader.result : '';
+      setBulkCsv(text);
+      handlePreviewCsv(text);
+    };
+    reader.readAsText(file, 'UTF-8');
+    e.target.value = '';
+  };
+
+  const handleDownloadCsvTemplate = () => {
+    const template = `nim_nip,nama,email,role,unit\n198001012010011001,"Abbas, S.Kom., M.I.Kom., Ph.D.",abbas@kampus.ac.id,AKADEMISI,JURUSAN\n1251420101,Budi Santoso,budi@mhs.uinjkt.ac.id,MAHASISWA,\n198801012015011005,"Dr. Siti Aminah, M.T.",siti@uinjkt.ac.id,AKADEMISI,FAKULTAS`;
+    const blob = new Blob(['\uFEFF' + template], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'template-impor-user-asma.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedUserIds.length === 0) return;
+    setBulkDeleting(true);
+    setActionNotice(null);
+
+    try {
+      const res = await fetch('/api/admin/users/bulk-delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: selectedUserIds }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menghapus pengguna terpilih.');
+
+      setSelectedUserIds([]);
+      setShowBulkDeleteModal(false);
       setActionNotice({ type: 'success', message: data.message });
       fetchUsers();
       fetchStats();
     } catch (err: any) {
       setActionNotice({ type: 'error', message: err.message });
+      setShowBulkDeleteModal(false);
     } finally {
-      setBulkLoading(false);
+      setBulkDeleting(false);
     }
+  };
+
+  const selectableUsers = users.filter((u) => u.id !== currentAdminId);
+  const allSelectableChecked =
+    selectableUsers.length > 0 &&
+    selectableUsers.every((u) => selectedUserIds.includes(u.id));
+
+  const toggleSelectAll = () => {
+    if (allSelectableChecked) {
+      const visibleIds = new Set(selectableUsers.map((u) => u.id));
+      setSelectedUserIds((prev) => prev.filter((id) => !visibleIds.has(id)));
+    } else {
+      const merged = new Set([...selectedUserIds, ...selectableUsers.map((u) => u.id)]);
+      setSelectedUserIds(Array.from(merged));
+    }
+  };
+
+  const toggleSelectRow = (id: string) => {
+    if (id === currentAdminId) return;
+    setSelectedUserIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
   };
 
   const handleResetPassword = async (id: string, name: string) => {
@@ -204,6 +355,7 @@ export default function AdminDashboard() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal menghapus user');
 
+      setSelectedUserIds((prev) => prev.filter((item) => item !== id));
       setActionNotice({ type: 'success', message: data.message });
       fetchUsers();
       fetchStats();
@@ -212,10 +364,10 @@ export default function AdminDashboard() {
     }
   };
 
-  const sampleCsvExample = `nim_nip,nama,role,scope,email
-1251420101,Budi Santoso,MAHASISWA,,budi@mhs.uinjkt.ac.id
-1251420102,Siti Aminah,MAHASISWA,,siti@mhs.uinjkt.ac.id
-198801012015011005,Dr. Ahmad Fauzi,AKADEMISI,JURUSAN,fauzi@uinjkt.ac.id`;
+  const sampleCsvExample = `nim_nip,nama,email,role,unit
+198001012010011001,"Abbas, S.Kom., M.I.Kom., Ph.D.",abbas@kampus.ac.id,AKADEMISI,JURUSAN
+1251420101,Budi Santoso,budi@mhs.uinjkt.ac.id,MAHASISWA,
+198801012015011005,"Dr. Ahmad Fauzi, M.Kom.",fauzi@uinjkt.ac.id,AKADEMISI,FAKULTAS`;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -270,7 +422,7 @@ export default function AdminDashboard() {
         >
           <div className="flex items-center gap-2">
             {actionNotice.type === 'success' ? (
-              <CheckCircle2 size={15} strokeWidth={1.5} className="shrink-0 text-[#00638E]" />
+              <CheckCircle2 size={15} strokeWidth={1.5} className="shrink-0 text-[#004A6B]" />
             ) : (
               <AlertCircle size={15} strokeWidth={1.5} className="shrink-0 text-red-600" />
             )}
@@ -298,7 +450,7 @@ export default function AdminDashboard() {
               <button
                 type="button"
                 onClick={fetchStats}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00638E] text-white text-xs font-medium hover:bg-[#004A6B] transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#004A6B] text-white text-xs font-medium hover:bg-[#00364E] transition-colors shrink-0"
               >
                 <RefreshCw size={12} strokeWidth={1.5} />
                 <span>Coba lagi</span>
@@ -328,9 +480,10 @@ export default function AdminDashboard() {
               <p className="text-3xl font-semibold font-mono tabular-nums text-zinc-950">
                 {stats?.aspirations?.total || 0}
               </p>
-              <p className="text-xs font-mono text-zinc-500 mt-3 pt-3 border-t border-zinc-100">
-                Status diterima: <strong className="font-semibold text-zinc-800">{stats?.aspirations?.diterima || 0}</strong>
-              </p>
+              <div className="mt-3 pt-3 border-t border-zinc-100 flex items-center justify-between text-xs font-mono text-zinc-500 tabular-nums">
+                <span>Diajukan: <strong className="font-semibold text-zinc-800">{stats?.aspirations?.diterima || 0}</strong></span>
+                <span>Dialihkan: <strong className="font-semibold text-sky-800">{stats?.aspirations?.dialihkan || 0}</strong></span>
+              </div>
             </div>
 
             <div className="bg-white rounded-xl p-5 border border-zinc-200">
@@ -340,22 +493,23 @@ export default function AdminDashboard() {
               <p className="text-3xl font-semibold font-mono tabular-nums text-zinc-950">
                 {(stats?.aspirations?.diproses || 0) + (stats?.aspirations?.ditindaklanjuti || 0)}
               </p>
-              <div className="mt-3 pt-3 border-t border-zinc-100 flex items-center justify-between text-xs font-mono text-zinc-500">
+              <div className="mt-3 pt-3 border-t border-zinc-100 flex items-center justify-between text-xs font-mono text-zinc-500 tabular-nums">
                 <span>Diproses: {stats?.aspirations?.diproses || 0}</span>
-                <span>Ditindaklanjuti: {stats?.aspirations?.ditindaklanjuti || 0}</span>
+                <span>Tindak lanjut: {stats?.aspirations?.ditindaklanjuti || 0}</span>
               </div>
             </div>
 
             <div className="bg-white rounded-xl p-5 border border-zinc-200">
               <span className="text-xs font-mono text-zinc-500 block mb-2">
-                Tuntas diselesaikan
+                Tuntas / Ditolak
               </span>
-              <p className="text-3xl font-semibold font-mono tabular-nums text-[#00638E]">
+              <p className="text-3xl font-semibold font-mono tabular-nums text-[#004A6B]">
                 {stats?.aspirations?.selesai || 0}
               </p>
-              <p className="text-xs font-mono text-zinc-500 mt-3 pt-3 border-t border-zinc-100">
-                Rasio tuntas: {stats?.aspirations?.total ? Math.round((stats.aspirations.selesai / stats.aspirations.total) * 100) : 0}%
-              </p>
+              <div className="mt-3 pt-3 border-t border-zinc-100 flex items-center justify-between text-xs font-mono text-zinc-500 tabular-nums">
+                <span>Rasio: {stats?.aspirations?.total ? Math.round((stats.aspirations.selesai / stats.aspirations.total) * 100) : 0}%</span>
+                <span>Ditolak: {stats?.aspirations?.ditolak || 0}</span>
+              </div>
             </div>
           </div>
 
@@ -377,7 +531,7 @@ export default function AdminDashboard() {
                   {
                     name: 'Tingkat Fakultas',
                     count: stats?.targets?.fakultas || 0,
-                    barClass: 'bg-[#00638E]',
+                    barClass: 'bg-[#4D93B3]',
                   },
                   {
                     name: 'Tingkat Universitas',
@@ -446,7 +600,7 @@ export default function AdminDashboard() {
                   value={searchUser}
                   onChange={(e) => setSearchUser(e.target.value)}
                   placeholder="Cari NIM, NIP, atau nama"
-                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#00638E] transition-colors"
+                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#004A6B] transition-colors"
                 />
               </div>
 
@@ -454,7 +608,7 @@ export default function AdminDashboard() {
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-800 bg-white focus:outline-none focus:border-[#00638E] transition-colors"
+                className="px-3 py-2 rounded-lg border border-zinc-200 text-xs text-zinc-800 bg-white focus:outline-none focus:border-[#004A6B] transition-colors"
               >
                 <option value="ALL">Semua role</option>
                 <option value="MAHASISWA">Mahasiswa</option>
@@ -467,7 +621,7 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-2 w-full md:w-auto justify-end">
               <button
                 onClick={() => setShowBulkModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-300 bg-white hover:bg-[#F0F7FA] hover:border-[#00638E] text-[#004A6B] text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-300 bg-white hover:bg-[#F0F7FA] hover:border-[#004A6B] text-[#004A6B] text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Upload size={13} strokeWidth={1.5} />
                 <span>Bulk import</span>
@@ -482,12 +636,48 @@ export default function AdminDashboard() {
             </div>
           </div>
 
+          {/* Bulk Selection Action Bar */}
+          {selectedUserIds.length > 0 && (
+            <div className="p-3 rounded-xl bg-[#F0F7FA] border border-[#BFD8E3] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-[#004A6B]">
+                <span className="font-semibold tabular-nums">
+                  {selectedUserIds.length} pengguna terpilih
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedUserIds([])}
+                  className="underline text-zinc-600 hover:text-zinc-900 font-medium"
+                >
+                  Batalkan pilihan
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBulkDeleteModal(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Trash2 size={13} strokeWidth={1.5} />
+                <span>Hapus Terpilih ({selectedUserIds.length})</span>
+              </button>
+            </div>
+          )}
+
           {/* User Table */}
           <div className="bg-white rounded-xl border border-zinc-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-zinc-600">
                 <thead className="bg-zinc-50 border-b border-zinc-200 text-xs font-mono text-zinc-500">
                   <tr>
+                    <th className="py-3 pl-4 pr-2 w-10">
+                      <input
+                        type="checkbox"
+                        aria-label="Pilih semua pengguna yang tampil"
+                        checked={allSelectableChecked}
+                        onChange={toggleSelectAll}
+                        disabled={selectableUsers.length === 0}
+                        className="w-4 h-4 rounded border-zinc-300 accent-[#004A6B] cursor-pointer disabled:cursor-not-allowed"
+                      />
+                    </th>
                     <th className="py-3 px-4 font-medium">NIM / NIP</th>
                     <th className="py-3 px-4 font-medium">Nama lengkap</th>
                     <th className="py-3 px-4 font-medium">Role & Unit</th>
@@ -499,20 +689,20 @@ export default function AdminDashboard() {
                 <tbody className="divide-y divide-zinc-100">
                   {loadingUsers ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-zinc-400 font-mono">
+                      <td colSpan={7} className="py-8 text-center text-zinc-400 font-mono">
                         Memuat data pengguna
                       </td>
                     </tr>
                   ) : usersError ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center">
+                      <td colSpan={7} className="py-8 text-center">
                         <div className="flex flex-col items-center gap-2">
                           <AlertCircle size={20} strokeWidth={1.5} className="text-red-600" />
                           <span className="text-xs text-red-900">{usersError}</span>
                           <button
                             type="button"
                             onClick={fetchUsers}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00638E] text-white text-xs font-medium hover:bg-[#004A6B] transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#004A6B] text-white text-xs font-medium hover:bg-[#00364E] transition-colors"
                           >
                             <RefreshCw size={12} strokeWidth={1.5} />
                             <span>Coba lagi</span>
@@ -522,20 +712,45 @@ export default function AdminDashboard() {
                     </tr>
                   ) : users.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-zinc-400">
+                      <td colSpan={7} className="py-8 text-center text-zinc-400">
                         Tidak ada pengguna yang cocok.
                       </td>
                     </tr>
                   ) : (
                     users.map((u) => {
                       const defaultPass = `Uin${u.nim_nip}`;
+                      const isSelf = u.id === currentAdminId;
+                      const isChecked = selectedUserIds.includes(u.id);
                       return (
-                        <tr key={u.id} className="hover:bg-zinc-50 transition-colors">
+                        <tr
+                          key={u.id}
+                          className={`transition-colors ${
+                            isChecked ? 'bg-[#F0F7FA]/60' : 'hover:bg-zinc-50'
+                          }`}
+                        >
+                          <td className="py-3 pl-4 pr-2">
+                            <input
+                              type="checkbox"
+                              aria-label={`Pilih ${u.name}`}
+                              checked={isChecked}
+                              disabled={isSelf}
+                              title={isSelf ? 'Akun Anda sendiri tidak dapat dihapus' : `Pilih ${u.name}`}
+                              onChange={() => toggleSelectRow(u.id)}
+                              className="w-4 h-4 rounded border-zinc-300 accent-[#004A6B] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            />
+                          </td>
                           <td className="py-3 px-4 font-mono font-medium text-zinc-900 tabular-nums">
                             {u.nim_nip}
                           </td>
                           <td className="py-3 px-4">
-                            <span className="font-medium text-zinc-900 block">{u.name}</span>
+                            <span className="font-medium text-zinc-900 block">
+                              {u.name}
+                              {isSelf && (
+                                <span className="ml-1.5 text-xs font-mono text-[#004A6B] bg-[#F0F7FA] border border-[#BFD8E3] px-1.5 py-0.5 rounded">
+                                  Anda
+                                </span>
+                              )}
+                            </span>
                             <span className="text-xs text-zinc-400 font-mono">{u.email || 'Tanpa email'}</span>
                           </td>
                           <td className="py-3 px-4">
@@ -568,16 +783,16 @@ export default function AdminDashboard() {
                               <button
                                 onClick={() => handleResetPassword(u.id, u.name)}
                                 title="Reset password ke default"
-                                className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
+                                className="p-1.5 rounded-md text-zinc-400 hover:text-[#004A6B] hover:bg-zinc-100 transition-colors"
                               >
-                                <KeyRound size={14} />
+                                <KeyRound size={14} strokeWidth={1.5} />
                               </button>
                               <button
                                 onClick={() => handleDeleteUser(u.id, u.name)}
                                 title="Hapus pengguna"
-                                className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
+                                className="p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors"
                               >
-                                <Trash2 size={14} />
+                                <Trash2 size={14} strokeWidth={1.5} />
                               </button>
                             </div>
                           </td>
@@ -594,15 +809,15 @@ export default function AdminDashboard() {
 
       {/* MODAL 1: TAMBAH USER BARU */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/40 backdrop-blur-sm">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 border border-zinc-200 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45">
+          <div className="bg-white rounded-xl max-w-lg w-full p-6 border border-zinc-200 shadow-card-hover">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 mb-4">
               <h3 className="text-sm font-semibold text-zinc-900">Tambah pengguna baru</h3>
               <button
                 onClick={() => setShowAddModal(false)}
                 className="w-7 h-7 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-600 flex items-center justify-center text-xs transition-colors"
               >
-                <X size={14} />
+                <X size={14} strokeWidth={1.5} />
               </button>
             </div>
 
@@ -639,29 +854,29 @@ export default function AdminDashboard() {
 
               <div>
                 <label className="block font-semibold text-zinc-900 mb-1.5">
-                  {newRole === 'MAHASISWA' ? 'NIM Mahasiswa' : 'NIP Dosen / Staf'} <span className="text-red-600 font-bold">*</span>
+                  {newRole === 'MAHASISWA' ? 'NIM Mahasiswa' : 'NIP Dosen / Staf'} <span className="text-red-600 font-semibold">*</span>
                 </label>
                 <input
                   type="text"
                   value={newNimNip}
                   onChange={(e) => setNewNimNip(e.target.value)}
-                  placeholder={newRole === 'MAHASISWA' ? 'Contoh: 1251420044' : 'Contoh: 19850315...'}
+                  placeholder={newRole === 'MAHASISWA' ? 'Contoh: 1251420044' : 'Contoh: 19850315'}
                   required
-                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30 transition-colors"
+                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 transition-colors"
                 />
               </div>
 
               <div>
                 <label className="block font-semibold text-zinc-900 mb-1.5">
-                  Nama lengkap civitas <span className="text-red-600 font-bold">*</span>
+                  Nama lengkap civitas <span className="text-red-600 font-semibold">*</span>
                 </label>
                 <input
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Nama lengkap beserta gelar jika ada..."
+                  placeholder="Nama lengkap beserta gelar"
                   required
-                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30 transition-colors"
+                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 transition-colors"
                 />
               </div>
 
@@ -673,7 +888,7 @@ export default function AdminDashboard() {
                   <select
                     value={newScope}
                     onChange={(e) => setNewScope(e.target.value as TargetLevel)}
-                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 focus:outline-none focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30 transition-colors"
+                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 transition-colors"
                   >
                     <option value="JURUSAN">Jurusan / Program Studi</option>
                     <option value="FAKULTAS">Fakultas</option>
@@ -691,7 +906,7 @@ export default function AdminDashboard() {
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="user@uinjkt.ac.id"
-                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30 transition-colors"
+                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 transition-colors"
                 />
               </div>
 
@@ -704,9 +919,9 @@ export default function AdminDashboard() {
                   value={customPassword}
                   onChange={(e) => setCustomPassword(e.target.value)}
                   placeholder={`Default otomatis: Uin${newNimNip || '<NIM/NIP>'}`}
-                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30 transition-colors"
+                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 transition-colors"
                 />
-                <p className="text-xs text-zinc-700 mt-1 font-mono font-medium">
+                <p className="text-xs text-zinc-600 mt-1 font-mono font-medium">
                   Kosongkan untuk menggunakan format default sistem (<code>Uin&lt;NIM/NIP&gt;</code>).
                 </p>
               </div>
@@ -732,72 +947,242 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* MODAL 2: BULK IMPORT */}
+      {/* MODAL 2: IMPOR USER DARI CSV (RFC 4180 + PREVIEW) */}
       {showBulkModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/40 backdrop-blur-sm">
-          <div className="bg-white rounded-xl max-w-xl w-full p-6 border border-zinc-200 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45">
+          <div className="bg-white rounded-xl max-w-3xl w-full p-6 border border-zinc-200 shadow-card-hover max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 mb-3">
-              <h3 className="text-sm font-semibold text-zinc-900">Bulk import pengguna (CSV)</h3>
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet size={16} strokeWidth={1.5} className="text-[#004A6B]" />
+                <h3 className="text-sm font-semibold text-zinc-950">Impor User dari CSV</h3>
+              </div>
               <button
-                onClick={() => setShowBulkModal(false)}
+                onClick={() => {
+                  setShowBulkModal(false);
+                  setCsvPreviewRows(null);
+                  setCsvPreviewSummary(null);
+                  setCsvPreviewError(null);
+                }}
                 className="w-7 h-7 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-600 flex items-center justify-center text-xs transition-colors"
               >
-                <X size={14} />
+                <X size={14} strokeWidth={1.5} />
               </button>
             </div>
 
-            <p className="text-xs text-zinc-700 mb-3 leading-relaxed font-medium">
-              Unggah atau tempel data CSV pengguna massal. Password default otomatis diset ke <code>Uin&lt;NIM/NIP&gt;</code>.
-            </p>
+            {/* Helper Copy sesuai spesifikasi */}
+            <div className="p-3.5 rounded-lg bg-[#F0F7FA] border border-[#BFD8E3] text-xs text-zinc-800 space-y-1.5 mb-4">
+              <p className="font-semibold text-[#004A6B]">Panduan Format CSV (UTF-8)</p>
+              <ul className="list-disc pl-4 space-y-1 text-zinc-700 leading-relaxed">
+                <li>Gunakan file berformat <code className="font-mono">.csv</code> (UTF-8) sesuai template yang disediakan.</li>
+                <li>Jika nama mengandung gelar dengan tanda koma (contoh: <code className="font-mono">Abbas, S.Kom., M.I.Kom., Ph.D.</code>), tulis seperti biasa di Excel atau Google Sheets lalu simpan sebagai CSV. Tanda kutip akan ditambahkan otomatis saat ekspor.</li>
+                <li>Jika mengedit file CSV secara manual lewat editor teks, apit nama yang mengandung koma dengan tanda kutip ganda, misalnya: <code className="font-mono">&quot;Abbas, S.Kom., M.I.Kom., Ph.D.&quot;</code>.</li>
+              </ul>
+              <p className="text-xs font-mono text-zinc-600 pt-1">
+                Password default otomatis diset ke <code>Uin&lt;NIM/NIP&gt;</code>.
+              </p>
+            </div>
 
-            <form onSubmit={handleBulkImport} className="space-y-3.5 text-xs">
+            {csvPreviewError && (
+              <div role="alert" className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
+                <AlertCircle size={15} strokeWidth={1.5} className="shrink-0 text-red-600" />
+                <span>{csvPreviewError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleBulkImport} className="space-y-4 text-xs">
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <label className="font-semibold text-zinc-900">
-                    Format & isi CSV
+                    Unggah file .csv atau tempel data CSV
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setBulkCsv(sampleCsvExample)}
-                    className="text-[#00638E] hover:text-[#004A6B] underline text-xs font-semibold"
-                  >
-                    Gunakan contoh format
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 font-medium cursor-pointer transition-colors">
+                      <Upload size={12} strokeWidth={1.5} />
+                      <span>Pilih file .csv</span>
+                      <input
+                        type="file"
+                        accept=".csv,text/csv"
+                        onChange={handleCsvFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleDownloadCsvTemplate}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 text-[#004A6B] font-medium transition-colors"
+                    >
+                      <Download size={12} strokeWidth={1.5} />
+                      <span>Unduh template CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBulkCsv(sampleCsvExample);
+                        handlePreviewCsv(sampleCsvExample);
+                      }}
+                      className="text-[#004A6B] hover:text-[#00364E] underline font-semibold"
+                    >
+                      Gunakan contoh
+                    </button>
+                  </div>
                 </div>
                 <textarea
-                  rows={7}
+                  rows={5}
                   value={bulkCsv}
-                  onChange={(e) => setBulkCsv(e.target.value)}
-                  placeholder={`nim_nip,nama,role,scope,email\n1251420101,Budi Santoso,MAHASISWA,,budi@mhs.uinjkt.ac.id\n198801012015011005,Dr. Ahmad Fauzi,AKADEMISI,JURUSAN,fauzi@uinjkt.ac.id`}
-                  className="w-full font-mono text-xs px-3 py-2 rounded-lg border border-zinc-300 text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[#00638E] focus:ring-1 focus:ring-[#00638E]/30 resize-y leading-normal transition-colors"
+                  onChange={(e) => {
+                    setBulkCsv(e.target.value);
+                    setCsvPreviewRows(null);
+                    setCsvPreviewSummary(null);
+                  }}
+                  placeholder={`nim_nip,nama,email,role,unit\n198001012010011001,"Abbas, S.Kom., M.I.Kom., Ph.D.",abbas@kampus.ac.id,AKADEMISI,JURUSAN\n1251420101,Budi Santoso,budi@mhs.uinjkt.ac.id,MAHASISWA,`}
+                  className="w-full font-mono text-xs px-3 py-2 rounded-lg border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 resize-y leading-normal transition-colors"
                 />
               </div>
 
-              <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200 text-xs text-zinc-800 space-y-1 font-mono font-medium">
-                <p className="font-bold text-zinc-950">Petunjuk kolom CSV:</p>
-                <p>• nim_nip: NIM atau NIP</p>
-                <p>• nama: Nama lengkap</p>
-                <p>• role: MAHASISWA atau AKADEMISI</p>
-                <p>• scope: JURUSAN, FAKULTAS, atau UNIVERSITAS</p>
-              </div>
+              {/* Preview Table */}
+              {csvPreviewSummary && csvPreviewRows && (
+                <div className="space-y-2.5 border border-zinc-200 rounded-lg p-3 bg-zinc-50/70">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-zinc-900">
+                      Preview Hasil Parsing CSV ({csvPreviewSummary.total} baris)
+                    </span>
+                    <div className="flex items-center gap-2 font-mono">
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 tabular-nums">
+                        {csvPreviewSummary.valid} Valid
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-red-50 text-red-900 border border-red-200 tabular-nums">
+                        {csvPreviewSummary.invalid} Bermasalah
+                      </span>
+                    </div>
+                  </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+                  <div className="max-h-56 overflow-auto rounded-lg border border-zinc-200 bg-white">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-zinc-50 border-b border-zinc-200 font-mono text-zinc-500">
+                        <tr>
+                          <th className="py-2 px-3 font-medium">Baris</th>
+                          <th className="py-2 px-3 font-medium">NIM / NIP</th>
+                          <th className="py-2 px-3 font-medium">Nama</th>
+                          <th className="py-2 px-3 font-medium">Email</th>
+                          <th className="py-2 px-3 font-medium">Role / Unit</th>
+                          <th className="py-2 px-3 font-medium">Status & Keterangan</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100">
+                        {csvPreviewRows.map((row) => (
+                          <tr key={row.rowNumber} className={row.valid ? '' : 'bg-red-50/40'}>
+                            <td className="py-2 px-3 font-mono text-zinc-500 tabular-nums">
+                              {row.rowNumber}
+                            </td>
+                            <td className="py-2 px-3 font-mono text-zinc-900 tabular-nums">
+                              {row.nim_nip || '—'}
+                            </td>
+                            <td className="py-2 px-3 font-medium text-zinc-900">
+                              {row.name || '—'}
+                            </td>
+                            <td className="py-2 px-3 font-mono text-zinc-600">
+                              {row.email || '—'}
+                            </td>
+                            <td className="py-2 px-3 font-mono text-zinc-700">
+                              {row.role}
+                              {row.scope_level ? ` (${row.scope_level})` : ''}
+                            </td>
+                            <td className="py-2 px-3">
+                              {row.valid ? (
+                                <span className="inline-flex items-center gap-1 text-emerald-800 font-medium">
+                                  <CheckCircle2 size={12} strokeWidth={1.5} />
+                                  <span>Siap impor</span>
+                                </span>
+                              ) : (
+                                <span className="text-red-700 font-medium">
+                                  Baris {row.rowNumber}: {row.errors[0]}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowBulkModal(false)}
-                  className="px-3.5 py-1.5 rounded-lg border border-zinc-200 text-zinc-600 font-medium hover:bg-zinc-50 transition-colors"
+                  onClick={() => {
+                    setShowBulkModal(false);
+                    setCsvPreviewRows(null);
+                    setCsvPreviewSummary(null);
+                    setCsvPreviewError(null);
+                  }}
+                  className="px-3.5 py-2 rounded-lg border border-zinc-200 text-zinc-600 font-medium hover:bg-zinc-50 transition-colors"
                 >
                   Batal
                 </button>
                 <button
-                  type="submit"
-                  disabled={bulkLoading || !bulkCsv.trim()}
-                  className="px-4 py-1.5 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white font-semibold transition-colors disabled:opacity-60"
+                  type="button"
+                  onClick={() => handlePreviewCsv()}
+                  disabled={previewLoading || !bulkCsv.trim()}
+                  className="px-4 py-2 rounded-lg border border-[#004A6B] text-[#004A6B] hover:bg-[#F0F7FA] font-semibold transition-colors disabled:opacity-50"
                 >
-                  {bulkLoading ? 'Memproses impor' : 'Proses impor massal'}
+                  {previewLoading ? 'Memeriksa' : 'Periksa & Preview Data'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    bulkLoading ||
+                    !bulkCsv.trim() ||
+                    (csvPreviewSummary !== null && csvPreviewSummary.valid === 0)
+                  }
+                  className="px-4 py-2 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white font-semibold transition-colors disabled:opacity-50"
+                >
+                  {bulkLoading
+                    ? 'Mengimpor'
+                    : csvPreviewSummary
+                    ? `Impor ${csvPreviewSummary.valid} User Valid`
+                    : 'Preview Sebelum Impor'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 3: KONFIRMASI HAPUS MASSAL USER */}
+      {showBulkDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 border border-zinc-200 shadow-card-hover">
+            <div className="w-10 h-10 rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto mb-3">
+              <Trash2 size={18} strokeWidth={1.5} />
+            </div>
+            <div className="text-center mb-5">
+              <h3 className="text-base font-semibold text-zinc-950">
+                Hapus {selectedUserIds.length} Pengguna Terpilih?
+              </h3>
+              <p className="text-xs text-zinc-600 mt-1.5 leading-relaxed">
+                Tindakan ini akan menghapus akun yang dipilih secara permanen beserta aspirasi dan sesi login terkait. Riwayat tanggapan akademisi pada tiket yang sudah berjalan tetap terjaga.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowBulkDeleteModal(false)}
+                disabled={bulkDeleting}
+                className="flex-1 py-2.5 px-3 rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-100 text-xs font-medium transition-colors"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                disabled={bulkDeleting}
+                className="flex-1 py-2.5 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+              >
+                <Trash2 size={13} strokeWidth={1.5} />
+                <span>{bulkDeleting ? 'Menghapus' : `Ya, Hapus ${selectedUserIds.length} User`}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

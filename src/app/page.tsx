@@ -124,7 +124,7 @@ export default function LandingPage() {
                 </p>
                 <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-semibold text-zinc-950 tracking-[-0.025em] leading-[1.12]">
                   Suaramu{' '}
-                  <span className="bg-gradient-to-br from-[#000000] via-[#004A6B] to-[#00638E] text-white px-3 py-0.5 rounded-lg inline-block">
+                  <span className="bg-[#004A6B] text-white px-3 py-0.5 rounded-lg inline-block">
                     Didengar
                   </span>
                 </h1>
@@ -137,22 +137,27 @@ export default function LandingPage() {
               <div className="space-y-3">
                 <form
                   onSubmit={handleTrackSubmit}
-                  className="p-1.5 bg-white border border-zinc-300 rounded-2xl shadow-sm flex flex-col sm:flex-row items-center gap-2 max-w-lg focus-within:border-[#004A6B] focus-within:ring-2 focus-within:ring-[#004A6B]/20 transition-colors"
+                  className="p-2 bg-white border border-zinc-300 rounded-2xl shadow-sm flex flex-col sm:flex-row items-center gap-2 max-w-lg focus-within:border-[#004A6B] focus-within:ring-2 focus-within:ring-[#004A6B]/20 transition-colors"
                 >
                   <div className="relative flex-1 w-full">
-                    <Search size={16} strokeWidth={1.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+                    <label htmlFor="hero-track-code" className="sr-only">
+                      Kode tiket aspirasi
+                    </label>
+                    <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                     <input
+                      id="hero-track-code"
+                      name="ticketCode"
                       type="text"
                       value={trackCode}
                       onChange={(e) => setTrackCode(e.target.value)}
                       placeholder="Contoh: ASP-2026-004812"
-                      className="w-full pl-10 pr-3 py-2.5 text-xs sm:text-sm font-mono font-medium uppercase tracking-wide text-zinc-900 placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-400 focus:outline-none rounded-[10px]"
+                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm font-mono font-medium uppercase tracking-wide text-zinc-900 placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-400 focus:outline-none rounded-lg"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={trackingLoading || !trackCode.trim()}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-[10px] bg-[#004A6B] hover:bg-[#00364E] text-white font-semibold text-xs sm:text-sm transition-colors disabled:opacity-50 shrink-0"
+                    className="w-full sm:w-auto px-5 py-2 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white font-semibold text-xs sm:text-sm transition-colors disabled:opacity-50 shrink-0"
                   >
                     {trackingLoading ? 'Mencari' : 'Lacak status'}
                   </button>
@@ -303,6 +308,7 @@ export default function LandingPage() {
                 <Timeline
                   logs={trackResult.status_logs}
                   responses={trackResult.responses}
+                  dispositions={trackResult.dispositions || []}
                   currentStatus={trackResult.current_status}
                 />
               </div>

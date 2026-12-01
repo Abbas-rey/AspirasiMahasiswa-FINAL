@@ -3,8 +3,12 @@ import { getSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { AspirationStatus } from '@prisma/client';
 import { sanitizeText } from '@/lib/security';
-import fs from 'fs';
-import path from 'path';
+import {
+  validateAndStoreFiles,
+  deleteStoredFile,
+  normalizeExternalUrl,
+  StoredAttachmentResult,
+} from '@/lib/storage';
 
 export async function GET(
   request: NextRequest,
@@ -31,7 +35,12 @@ export async function GET(
             email: true,
           },
         },
-        attachments: true,
+        attachments: {
+          orderBy: { uploaded_at: 'asc' },
+        },
+        dispositions: {
+          orderBy: { created_at: 'asc' },
+        },
         status_logs: {
           orderBy: { changed_at: 'asc' },
         },
@@ -64,11 +73,40 @@ export async function GET(
       );
     }
 
+    // Role check: Akademisi strict RBAC scoping enforcement
+    let isReadOnlyTransferred = false;
+    if (session.role === 'AKADEMISI') {
+      if (!session.scope_level) {
+        return NextResponse.json(
+          { error: 'Akses ditolak: Akun akademisi tidak memiliki ranah kewenangan.' },
+          { status: 403 }
+        );
+      }
+
+      if (aspiration.target_level !== session.scope_level) {
+        const wasTransferredByThisScope = aspiration.dispositions.some(
+          (d) => d.from_level === session.scope_level
+        );
+
+        if (!wasTransferredByThisScope) {
+          return NextResponse.json(
+            {
+              error: `Akses ditolak: Aspirasi ini ditujukan untuk ranah ${aspiration.target_level}, di luar kewenangan unit ${session.scope_level} Anda.`,
+            },
+            { status: 403 }
+          );
+        }
+
+        isReadOnlyTransferred = true;
+      }
+    }
+
     // Strict Privacy: censor user info if anonymous for AKADEMISI
     if (aspiration.is_anonymous && session.role === 'AKADEMISI') {
       return NextResponse.json({
         aspiration: {
           ...aspiration,
+          is_read_only_transferred: isReadOnlyTransferred,
           user: {
             id: 'ANONYMOUS',
             name: 'Mahasiswa (Anonim)',
@@ -79,7 +117,12 @@ export async function GET(
       });
     }
 
-    return NextResponse.json({ aspiration });
+    return NextResponse.json({
+      aspiration: {
+        ...aspiration,
+        is_read_only_transferred: isReadOnlyTransferred,
+      },
+    });
   } catch (error) {
     console.error('Fetch aspiration detail error:', error);
     return NextResponse.json({ error: 'Gagal memuat detail aspirasi.' }, { status: 500 });
@@ -102,38 +145,106 @@ export async function PATCH(
       );
     }
 
-    const body = await request.json();
-    const { status, note, response_text } = body;
-
-    const validStatuses: AspirationStatus[] = ['DITERIMA', 'DIPROSES', 'DITINDAKLANJUTI', 'SELESAI'];
-    if (status && !validStatuses.includes(status)) {
-      return NextResponse.json({ error: 'Status tidak valid.' }, { status: 400 });
-    }
-
     const aspiration = await prisma.aspiration.findUnique({
       where: { ticket_code: cleanTicketCode },
+      include: {
+        attachments: true,
+      },
     });
 
     if (!aspiration) {
       return NextResponse.json({ error: 'Aspirasi tidak ditemukan.' }, { status: 404 });
     }
 
-    // Scope-based RBAC verification for AKADEMISI
-    if (session.role === 'AKADEMISI' && session.scope_level) {
-      if (session.scope_level !== aspiration.target_level) {
+    // Strict scope-based RBAC verification for AKADEMISI
+    if (session.role === 'AKADEMISI') {
+      if (!session.scope_level || session.scope_level !== aspiration.target_level) {
         return NextResponse.json(
           {
-            error: `Akses ditolak: Kewenangan akun Anda adalah unit ${session.scope_level}, sedangkan aspirasi ini ditujukan untuk unit ${aspiration.target_level}.`,
+            error: `Akses ditolak: Kewenangan akun Anda adalah unit ${session.scope_level || '-'}, sedangkan aspirasi ini saat ini berada di unit ${aspiration.target_level}.`,
           },
           { status: 403 }
         );
       }
     }
 
-    // Update status and create status log
+    const contentType = request.headers.get('content-type') || '';
+    let status: AspirationStatus | undefined;
+    let note: string | undefined;
+    let response_text: string | undefined;
+    let resolutionDriveLinkInput: string | undefined;
+    let uploadedResolutionFiles: StoredAttachmentResult[] = [];
+
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await request.formData();
+      const rawStatus = formData.get('status') as string | null;
+      if (rawStatus) status = rawStatus as AspirationStatus;
+      note = (formData.get('note') as string | null) || undefined;
+      response_text = (formData.get('response_text') as string | null) || undefined;
+      const rawResDrive = formData.get('resolution_drive_link') as string | null;
+      if (rawResDrive !== null) resolutionDriveLinkInput = rawResDrive;
+
+      const rawFiles = [
+        ...formData.getAll('files'),
+        ...formData.getAll('resolution_files'),
+      ].filter((item): item is File => item instanceof File && item.size > 0);
+
+      if (rawFiles.length > 0) {
+        const existingResolutionCount = aspiration.attachments.filter(
+          (a) => a.kind === 'RESOLUTION'
+        ).length;
+        const storeResult = await validateAndStoreFiles(
+          rawFiles,
+          'resolutions',
+          existingResolutionCount
+        );
+        if (storeResult.error) {
+          return NextResponse.json({ error: storeResult.error }, { status: 400 });
+        }
+        uploadedResolutionFiles = storeResult.uploaded;
+      }
+    } else {
+      const body = await request.json();
+      status = body.status;
+      note = body.note;
+      response_text = body.response_text;
+      if (body.resolution_drive_link !== undefined) {
+        resolutionDriveLinkInput = body.resolution_drive_link;
+      }
+    }
+
+    const validStatuses: AspirationStatus[] = [
+      'DITERIMA',
+      'DIALIHKAN',
+      'DIPROSES',
+      'DITINDAKLANJUTI',
+      'SELESAI',
+      'DITOLAK',
+    ];
+    if (status && !validStatuses.includes(status)) {
+      return NextResponse.json({ error: 'Status tidak valid.' }, { status: 400 });
+    }
+
     const updatedStatus = status || aspiration.current_status;
     const cleanNote = note ? sanitizeText(note).substring(0, 1000) : '';
     const cleanResponseText = response_text ? sanitizeText(response_text).substring(0, 2000) : '';
+
+    // Business rule: DITOLAK requires an explicit rejection reason
+    if (updatedStatus === 'DITOLAK' && !cleanResponseText && !cleanNote) {
+      return NextResponse.json(
+        { error: 'Alasan penolakan wajib diisi ketika mengubah status menjadi Ditolak.' },
+        { status: 400 }
+      );
+    }
+
+    let nextResolutionDriveLink: string | undefined = undefined;
+    if (resolutionDriveLinkInput !== undefined) {
+      const normalized = normalizeExternalUrl(sanitizeText(resolutionDriveLinkInput));
+      if (normalized.error) {
+        return NextResponse.json({ error: normalized.error }, { status: 400 });
+      }
+      nextResolutionDriveLink = normalized.url || undefined;
+    }
 
     const logNote =
       cleanNote ||
@@ -141,15 +252,16 @@ export async function PATCH(
       `Status diperbarui menjadi ${updatedStatus} oleh ${session.name}`;
 
     const updatedAspiration = await prisma.$transaction(async (tx) => {
-      // 1. Update aspiration
       const updated = await tx.aspiration.update({
         where: { id: aspiration.id },
         data: {
           current_status: updatedStatus,
+          ...(resolutionDriveLinkInput !== undefined && {
+            resolution_drive_link: nextResolutionDriveLink ?? null,
+          }),
         },
       });
 
-      // 2. Create Status Log
       await tx.statusLog.create({
         data: {
           aspiration_id: aspiration.id,
@@ -159,14 +271,28 @@ export async function PATCH(
         },
       });
 
-      // 3. Create Official Response if provided
       if (cleanResponseText.length > 0) {
         await tx.response.create({
           data: {
             aspiration_id: aspiration.id,
             responder_id: session.id,
+            responder_name: session.name,
             response_text: cleanResponseText,
           },
+        });
+      }
+
+      if (uploadedResolutionFiles.length > 0) {
+        await tx.attachment.createMany({
+          data: uploadedResolutionFiles.map((f) => ({
+            aspiration_id: aspiration.id,
+            kind: 'RESOLUTION',
+            uploaded_by_id: session.id,
+            file_name: f.name,
+            file_path: f.path,
+            file_type: f.type,
+            file_size: f.size,
+          })),
         });
       }
 
@@ -175,7 +301,7 @@ export async function PATCH(
 
     return NextResponse.json({
       success: true,
-      message: 'Status dan tanggapan resmi berhasil diperbarui.',
+      message: 'Status, tanggapan resmi, dan bukti penyelesaian berhasil diperbarui.',
       aspiration: updatedAspiration,
     });
   } catch (error) {
@@ -212,9 +338,6 @@ export async function DELETE(
       );
     }
 
-    // Role check & Anti-IDOR:
-    // Mahasiswa can only delete their OWN aspiration
-    // Admin can delete any aspiration
     if (session.role === 'MAHASISWA' && aspiration.user_id !== session.id) {
       return NextResponse.json(
         { error: 'Akses ditolak: Anda hanya dapat menghapus aspirasi milik Anda sendiri.' },
@@ -229,24 +352,12 @@ export async function DELETE(
       );
     }
 
-    // Delete uploaded files on disk
     if (aspiration.attachments && aspiration.attachments.length > 0) {
       for (const att of aspiration.attachments) {
-        try {
-          if (att.file_path && att.file_path.startsWith('/uploads/')) {
-            const fileName = path.basename(att.file_path);
-            const fullPath = path.join(process.cwd(), 'public', 'uploads', fileName);
-            if (fs.existsSync(fullPath)) {
-              fs.unlinkSync(fullPath);
-            }
-          }
-        } catch (unlinkErr) {
-          console.error('Failed to unlink file:', unlinkErr);
-        }
+        await deleteStoredFile(att.file_path);
       }
     }
 
-    // Delete from database
     await prisma.aspiration.delete({
       where: { id: aspiration.id },
     });

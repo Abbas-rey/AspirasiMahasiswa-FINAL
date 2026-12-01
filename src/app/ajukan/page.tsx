@@ -497,9 +497,9 @@ function AjukanAspirasiForm() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="asp-title" className="block text-xs font-semibold text-zinc-900">
-                  Judul aspirasi / pengaduan <span className="text-red-600 font-bold">*</span>
+                  Judul aspirasi / pengaduan <span className="text-red-600 font-semibold">*</span>
                 </label>
-                <span className={`text-xs font-mono font-medium ${title.length > 110 ? 'text-zinc-950 font-bold' : 'text-zinc-600'}`}>
+                <span className={`text-xs font-mono font-medium tabular-nums ${title.length > 110 ? 'text-zinc-950 font-semibold' : 'text-zinc-600'}`}>
                   {title.length}/120
                 </span>
               </div>
@@ -533,9 +533,9 @@ function AjukanAspirasiForm() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="asp-description" className="block text-xs font-semibold text-zinc-900">
-                  Uraian lengkap kejadian <span className="text-red-600 font-bold">*</span>
+                  Uraian lengkap kejadian <span className="text-red-600 font-semibold">*</span>
                 </label>
-                <span className={`text-xs font-mono font-medium ${description.length > 1900 ? 'text-zinc-950 font-bold' : 'text-zinc-600'}`}>
+                <span className={`text-xs font-mono font-medium tabular-nums ${description.length > 1900 ? 'text-zinc-950 font-semibold' : 'text-zinc-600'}`}>
                   {description.length}/2000
                 </span>
               </div>
@@ -569,7 +569,7 @@ function AjukanAspirasiForm() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="asp-incident-date" className="block text-xs font-semibold text-zinc-900 mb-1.5">
-                  Tanggal kejadian <span className="text-red-600 font-bold">*</span>
+                  Tanggal kejadian <span className="text-red-600 font-semibold">*</span>
                 </label>
                 <div className="relative">
                   <Calendar size={15} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
