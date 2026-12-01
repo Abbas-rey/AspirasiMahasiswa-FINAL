@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Image from 'next/image';
 import { CheckCircle2, AlertCircle, Eye, EyeOff, Check, X } from 'lucide-react';
 import { validatePasswordRules } from '@/lib/utils';
 
@@ -110,6 +111,17 @@ export function FirstLoginPasswordModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45">
       <div role="dialog" aria-modal="true" aria-labelledby="flm-title" className="bg-white rounded-xl max-w-md w-full p-6 shadow-card-hover border border-zinc-200 relative">
+        <div className="w-11 h-11 rounded-lg bg-white border border-[#BFD8E3] flex items-center justify-center p-1.5 mx-auto mb-3 overflow-hidden">
+          <Image
+            src="/logo.png"
+            alt="Logo ASMA"
+            width={36}
+            height={36}
+            priority
+            className="w-full h-full object-contain"
+          />
+        </div>
+
         <div className="text-center mb-5">
           <h3 id="flm-title" className="text-lg font-semibold text-zinc-950 tracking-tight">
             Perbarui Password Akun
