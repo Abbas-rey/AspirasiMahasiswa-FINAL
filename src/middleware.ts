@@ -73,16 +73,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Check Profil Route (accessible to all authenticated roles)
-  if (pathname.startsWith('/profil')) {
-    if (!session) {
-      const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('callbackUrl', pathname);
-      return NextResponse.redirect(loginUrl);
-    }
-    return NextResponse.next();
-  }
-
   // Check Admin Routes
   if (pathname.startsWith('/dashboard/admin')) {
     if (!session) {
@@ -108,7 +98,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     '/login',
-    '/profil/:path*',
     '/dashboard/:path*',
     '/ajukan/:path*',
   ],

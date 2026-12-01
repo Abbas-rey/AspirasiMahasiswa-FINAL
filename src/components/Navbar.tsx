@@ -16,7 +16,6 @@ interface CurrentUser {
   id: string;
   name: string;
   nim_nip: string;
-  avatar_url?: string | null;
   role: 'MAHASISWA' | 'AKADEMISI' | 'ADMIN';
   scope_level?: string | null;
   must_change_pwd?: boolean;
@@ -103,14 +102,6 @@ export function Navbar() {
       }
     };
     checkUser();
-
-    const handleProfileUpdated = () => {
-      checkUser();
-    };
-    window.addEventListener('asma-profile-updated', handleProfileUpdated);
-    return () => {
-      window.removeEventListener('asma-profile-updated', handleProfileUpdated);
-    };
   }, [pathname]);
 
   const handleLogout = async () => {
@@ -182,11 +173,6 @@ export function Navbar() {
           href: '/lacak',
           match: (p: string) => p.startsWith('/lacak'),
         },
-        {
-          label: 'Profil',
-          href: '/profil',
-          match: (p: string) => p.startsWith('/profil'),
-        },
       ];
     }
 
@@ -202,11 +188,6 @@ export function Navbar() {
           href: '/lacak',
           match: (p: string) => p.startsWith('/lacak'),
         },
-        {
-          label: 'Profil',
-          href: '/profil',
-          match: (p: string) => p.startsWith('/profil'),
-        },
       ];
     }
 
@@ -221,11 +202,6 @@ export function Navbar() {
           label: 'Lacak Aspirasi',
           href: '/lacak',
           match: (p: string) => p.startsWith('/lacak'),
-        },
-        {
-          label: 'Profil',
-          href: '/profil',
-          match: (p: string) => p.startsWith('/profil'),
         },
       ];
     }
@@ -355,21 +331,11 @@ export function Navbar() {
             ) : currentUser ? (
               <div className="flex items-center gap-2.5">
                 <Link
-                  href="/profil"
-                  title="Buka pengaturan profil & akun"
+                  href={getDashboardLink()}
                   className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-200 hover:border-[#8CB9CC] bg-zinc-50 hover:bg-[#F0F7FA] text-zinc-800 transition-colors text-xs font-medium"
                 >
-                  <div className="w-6 h-6 rounded-md bg-[#004A6B] text-white flex items-center justify-center text-xs font-semibold overflow-hidden">
-                    {currentUser.avatar_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={currentUser.avatar_url}
-                        alt={currentUser.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      currentUser.name.charAt(0)
-                    )}
+                  <div className="w-6 h-6 rounded-md bg-[#004A6B] text-white flex items-center justify-center text-xs font-semibold">
+                    {currentUser.name.charAt(0)}
                   </div>
                   <span className="max-w-[120px] truncate">{currentUser.name.split(' ')[0]}</span>
                   <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#BFD8E3]/40 text-[#004A6B]">
