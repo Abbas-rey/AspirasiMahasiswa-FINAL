@@ -8,6 +8,17 @@ import { checkRateLimit, resetRateLimit, getClientIp, sanitizeText } from '@/lib
 // Pre-computed dummy hash to prevent timing attacks when user does not exist
 const DUMMY_HASH = '$2a$10$e8w.bWvR0sV7pI9yMsqWqeS0tX00RvhLdIhzE9j4t65jEKn5nF22.';
 
+const USER_LOGIN_SELECT = {
+  id: true,
+  nim_nip: true,
+  name: true,
+  email: true,
+  password_hash: true,
+  role: true,
+  scope_level: true,
+  must_change_pwd: true,
+} as const;
+
 export async function POST(request: NextRequest) {
   try {
     const clientIp = getClientIp(request.headers);
@@ -57,6 +68,7 @@ export async function POST(request: NextRequest) {
             { email: trimmedIdentifier.toLowerCase() },
           ],
         },
+        select: USER_LOGIN_SELECT,
       });
     } catch (dbErr: any) {
       console.warn('First DB attempt on login failed (likely cold start), retrying...', dbErr?.message);
@@ -68,6 +80,7 @@ export async function POST(request: NextRequest) {
             { email: trimmedIdentifier.toLowerCase() },
           ],
         },
+        select: USER_LOGIN_SELECT,
       });
     }
 
@@ -155,8 +168,37 @@ export async function POST(request: NextRequest) {
 
     setSessionCookie(response, token);
     return response;
-  } catch (error) {
-    console.error('Login error:', error);
+  } catch (error: any) {
+    const errCode = error?.code ? String(error.code) : '';
+    const errName = error?.name ? String(error.name) : '';
+    const errMsg = error?.message ? String(error.message) : String(error || '');
+    console.error('Login error:', { code: errCode, name: errName, message: errMsg });
+
+    if (
+      errName === 'PrismaClientInitializationError' ||
+      errCode === 'P1001' ||
+      errCode === 'P1002' ||
+      /Can't reach database server|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|Tenant or user not found/i.test(errMsg)
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Koneksi ke server database sedang terputus atau database sedang nonaktif/terjeda. Silakan aktifkan kembali database (Supabase/PostgreSQL) lalu coba lagi.',
+        },
+        { status: 503 }
+      );
+    }
+
+    if (errCode === 'P2021' || errCode === 'P2022') {
+      return NextResponse.json(
+        {
+          error:
+            'Skema database belum sinkron dengan aplikasi. Silakan jalankan sinkronisasi database (prisma db push).',
+        },
+        { status: 500 }
+      );
+    }
+
     return NextResponse.json(
       { error: 'Terjadi kesalahan pada server saat proses login.' },
       { status: 500 }

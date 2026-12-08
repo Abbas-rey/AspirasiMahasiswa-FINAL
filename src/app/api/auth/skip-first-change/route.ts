@@ -24,6 +24,15 @@ export async function POST(request: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { id: payload.id },
+      select: {
+        id: true,
+        nim_nip: true,
+        name: true,
+        email: true,
+        role: true,
+        scope_level: true,
+        must_change_pwd: true,
+      },
     });
 
     if (!user) {

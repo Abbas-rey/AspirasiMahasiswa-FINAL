@@ -38,7 +38,6 @@ model User {
   nim_nip               String               @unique
   name                  String
   email                 String?              @unique
-  avatar_url            String?              @db.Text
   password_hash         String
   role                  Role                 @default(MAHASISWA)
   scope_level           TargetLevel?         // Opsional untuk Akademisi (Jurusan/Fakultas/Universitas)
@@ -50,7 +49,6 @@ model User {
   responses             Response[]
   sessions              UserSession[]
   dispositions          DispositionLog[]
-  password_reset_tokens PasswordResetToken[]
 }
 
 model Category {
@@ -138,20 +136,6 @@ model Response {
 
   aspiration     Aspiration @relation(fields: [aspiration_id], references: [id], onDelete: Cascade)
   responder      User?      @relation(fields: [responder_id], references: [id], onDelete: SetNull)
-}
-
-model PasswordResetToken {
-  id         String    @id @default(uuid())
-  user_id    String
-  token_hash String    @unique
-  expires_at DateTime
-  used_at    DateTime?
-  created_at DateTime  @default(now())
-
-  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
-  @@index([user_id])
-  @@index([expires_at])
 }
 
 model UserSession {
