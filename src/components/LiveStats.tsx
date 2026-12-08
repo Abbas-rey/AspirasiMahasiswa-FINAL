@@ -35,6 +35,33 @@ function useCountUp(target: number | null, start: boolean, decimals = 0, duratio
   return value;
 }
 
+const CLIENT_STATS_TTL_MS = 60_000;
+let cachedClientStats: PublicStats | null = null;
+let cachedClientStatsAt = 0;
+let inflightClientStats: Promise<PublicStats> | null = null;
+
+function loadPublicStats(): Promise<PublicStats> {
+  if (cachedClientStats && Date.now() - cachedClientStatsAt < CLIENT_STATS_TTL_MS) {
+    return Promise.resolve(cachedClientStats);
+  }
+  if (!inflightClientStats) {
+    inflightClientStats = fetch('/api/stats/public')
+      .then((r) => {
+        if (!r.ok) throw new Error('stats fetch failed');
+        return r.json() as Promise<PublicStats>;
+      })
+      .then((data) => {
+        cachedClientStats = data;
+        cachedClientStatsAt = Date.now();
+        return data;
+      })
+      .finally(() => {
+        inflightClientStats = null;
+      });
+  }
+  return inflightClientStats;
+}
+
 export function LiveStats() {
   const [stats, setStats] = useState<PublicStats | null>(null);
   const [failed, setFailed] = useState(false);
@@ -42,13 +69,17 @@ export function LiveStats() {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetch('/api/stats/public')
-      .then((r) => {
-        if (!r.ok) throw new Error('stats fetch failed');
-        return r.json();
+    let active = true;
+    loadPublicStats()
+      .then((data) => {
+        if (active) setStats(data);
       })
-      .then(setStats)
-      .catch(() => setFailed(true));
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

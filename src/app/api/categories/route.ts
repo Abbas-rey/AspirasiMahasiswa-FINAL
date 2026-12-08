@@ -8,7 +8,14 @@ export async function GET() {
     const categories = await prisma.category.findMany({
       orderBy: { id: 'asc' },
     });
-    return NextResponse.json({ categories });
+    return NextResponse.json(
+      { categories },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+        },
+      }
+    );
   } catch (error) {
     console.error('Fetch categories error:', error);
     return NextResponse.json({ error: 'Gagal memuat kategori.' }, { status: 500 });

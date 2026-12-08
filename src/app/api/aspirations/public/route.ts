@@ -51,13 +51,20 @@ export async function GET(request: NextRequest) {
       resolved_at: status_logs[0]?.changed_at ?? null,
     }));
 
-    return NextResponse.json({
-      items,
-      total,
-      page,
-      pageSize: PAGE_SIZE,
-      totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
-    });
+    return NextResponse.json(
+      {
+        items,
+        total,
+        page,
+        pageSize: PAGE_SIZE,
+        totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
+        },
+      }
+    );
   } catch (error) {
     console.error('Public aspiration board error:', error);
     return NextResponse.json(

@@ -4,6 +4,7 @@ import NextTopLoader from 'nextjs-toploader';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { SessionTimeoutManager } from '@/components/SessionTimeoutManager';
+import { CookieConsentBanner } from '@/components/CookieConsentBanner';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -19,12 +20,15 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://aspirasimahasiswafstuinjakarta.vercel.app'),
+  alternates: {
+    canonical: '/',
+  },
   title: {
-    default: 'ASMA — Sistem Aspirasi Mahasiswa | FST UIN Syarif Hidayatullah Jakarta',
+    default: 'ASMA — Sistem Aspirasi Mahasiswa Resmi FST UIN Jakarta',
     template: '%s | ASMA FST UIN Jakarta',
   },
   description:
-    'Wadah resmi penyampaian aspirasi, kritik, dan keluhan mahasiswa FST UIN Syarif Hidayatullah Jakarta secara aman, transparan, dan terstruktur ke tingkat Jurusan, Fakultas, dan Universitas.',
+    'Wadah resmi penyampaian aspirasi, kritik, dan saran mahasiswa FST UIN Jakarta secara aman, anonim, dan transparan ke Jurusan, Fakultas, dan Universitas.',
   keywords: [
     'ASMA',
     'UIN Jakarta',
@@ -38,9 +42,9 @@ export const metadata: Metadata = {
   creator: 'Pusat Sistem ASMA FST UIN Jakarta',
   publisher: 'UIN Syarif Hidayatullah Jakarta',
   openGraph: {
-    title: 'ASMA — Sistem Aspirasi Mahasiswa | FST UIN Syarif Hidayatullah Jakarta',
+    title: 'ASMA — Sistem Aspirasi Mahasiswa Resmi FST UIN Jakarta',
     description:
-      'Wadah resmi penyampaian aspirasi, kritik, dan keluhan mahasiswa FST UIN Syarif Hidayatullah Jakarta secara aman, transparan, dan terstruktur ke tingkat Jurusan, Fakultas, dan Universitas.',
+      'Wadah resmi penyampaian aspirasi, kritik, dan saran mahasiswa FST UIN Jakarta secara aman, anonim, dan transparan ke Jurusan, Fakultas, dan Universitas.',
     url: 'https://aspirasimahasiswafstuinjakarta.vercel.app',
     siteName: 'ASMA FST UIN Jakarta',
     locale: 'id_ID',
@@ -58,9 +62,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ASMA — Sistem Aspirasi Mahasiswa | FST UIN Syarif Hidayatullah Jakarta',
+    title: 'ASMA — Sistem Aspirasi Mahasiswa Resmi FST UIN Jakarta',
     description:
-      'Wadah resmi penyampaian aspirasi, kritik, dan keluhan mahasiswa FST UIN Syarif Hidayatullah Jakarta secara aman, transparan, dan terstruktur ke tingkat Jurusan, Fakultas, dan Universitas.',
+      'Wadah resmi penyampaian aspirasi, kritik, dan saran mahasiswa FST UIN Jakarta secara aman, anonim, dan transparan ke Jurusan, Fakultas, dan Universitas.',
     images: ['https://aspirasimahasiswafstuinjakarta.vercel.app/og-banner.png'],
   },
   icons: {
@@ -102,6 +106,7 @@ export default function RootLayout({
         <SessionTimeoutManager />
         <Navbar />
         <main className="flex-1">{children}</main>
+        <CookieConsentBanner />
       </body>
     </html>
   );

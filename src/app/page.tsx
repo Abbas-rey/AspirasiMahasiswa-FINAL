@@ -143,7 +143,7 @@ export default function LandingPage() {
                     <label htmlFor="hero-track-code" className="sr-only">
                       Kode tiket aspirasi
                     </label>
-                    <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                    <Search size={16} strokeWidth={1.5} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                     <input
                       id="hero-track-code"
                       name="ticketCode"
@@ -151,6 +151,8 @@ export default function LandingPage() {
                       value={trackCode}
                       onChange={(e) => setTrackCode(e.target.value)}
                       placeholder="Contoh: ASP-2026-004812"
+                      aria-label="Masukkan kode tiket aspirasi"
+                      title="Masukkan kode tiket aspirasi"
                       className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm font-mono font-medium uppercase tracking-wide text-zinc-900 placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-400 focus:outline-none rounded-lg"
                     />
                   </div>

@@ -124,8 +124,16 @@ export function Footer() {
 
         <div className="border-t border-zinc-100 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
           <p>© {new Date().getFullYear()} UIN Syarif Hidayatullah Jakarta. Hak Cipta Dilindungi.</p>
-          <div className="flex items-center gap-1 text-zinc-500">
-            <span>Dikelola bersama Bagian Kemahasiswaan & Pusat Teknologi Informasi (PUSTIPD)</span>
+          <div className="flex flex-wrap items-center justify-center gap-4 text-zinc-500">
+            <Link href="/privacy" className="hover:text-[#004A6B] transition-colors font-medium">
+              Kebijakan Privasi
+            </Link>
+            <span aria-hidden="true" className="text-zinc-300">·</span>
+            <Link href="/terms" className="hover:text-[#004A6B] transition-colors font-medium">
+              Syarat &amp; Ketentuan
+            </Link>
+            <span aria-hidden="true" className="hidden sm:inline text-zinc-300">·</span>
+            <span className="hidden sm:inline">Bagian Kemahasiswaan &amp; PUSTIPD</span>
           </div>
         </div>
       </div>
