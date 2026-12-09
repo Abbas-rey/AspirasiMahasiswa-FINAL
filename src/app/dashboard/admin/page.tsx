@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   UserPlus,
   Upload,
@@ -37,6 +37,8 @@ export default function AdminDashboard() {
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [statsError, setStatsError] = useState<string | null>(null);
   const [usersError, setUsersError] = useState<string | null>(null);
+
+  const hasMountedUsersFilter = useRef(false);
 
   // User list filters & bulk selection
   const [searchUser, setSearchUser] = useState('');
@@ -127,6 +129,10 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
+    if (!hasMountedUsersFilter.current) {
+      hasMountedUsersFilter.current = true;
+      return;
+    }
     const timer = setTimeout(() => {
       fetchUsers();
     }, 300);
@@ -789,8 +795,10 @@ export default function AdminDashboard() {
                               </button>
                               <button
                                 onClick={() => handleDeleteUser(u.id, u.name)}
-                                title="Hapus pengguna"
-                                className="p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                disabled={isSelf}
+                                aria-label={isSelf ? 'Akun Anda sendiri tidak dapat dihapus' : `Hapus pengguna ${u.name}`}
+                                title={isSelf ? 'Akun Anda sendiri tidak dapat dihapus' : 'Hapus pengguna'}
+                                className="p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:text-zinc-400 disabled:hover:bg-transparent"
                               >
                                 <Trash2 size={14} strokeWidth={1.5} />
                               </button>

@@ -102,6 +102,11 @@ export function Navbar() {
       }
     };
     checkUser();
+
+    window.addEventListener('asma:auth-changed', checkUser);
+    return () => {
+      window.removeEventListener('asma:auth-changed', checkUser);
+    };
   }, [pathname]);
 
   const handleLogout = async () => {
@@ -111,6 +116,7 @@ export function Navbar() {
       } catch {}
       await fetch('/api/auth/logout', { method: 'POST' });
       setCurrentUser(null);
+      window.dispatchEvent(new Event('asma:auth-changed'));
       router.push('/');
       router.refresh();
     } catch (err) {

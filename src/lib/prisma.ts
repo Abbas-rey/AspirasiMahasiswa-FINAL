@@ -13,8 +13,12 @@ function getOptimizedDatabaseUrl(): string | undefined {
         url.port = '6543';
       }
       url.searchParams.set('pgbouncer', 'true');
-      if (!url.searchParams.has('connection_limit')) {
-        url.searchParams.set('connection_limit', '1');
+      const currentLimit = Number(url.searchParams.get('connection_limit') || '0');
+      if (!url.searchParams.has('connection_limit') || currentLimit === 1) {
+        url.searchParams.set('connection_limit', '5');
+      }
+      if (!url.searchParams.has('pool_timeout')) {
+        url.searchParams.set('pool_timeout', '20');
       }
     }
     return url.toString();

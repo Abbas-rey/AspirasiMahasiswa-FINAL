@@ -56,6 +56,7 @@ function LoginForm() {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
       setActiveSession(null);
+      window.dispatchEvent(new Event('asma:auth-changed'));
       router.refresh();
     } catch (err) {
       console.error(err);
@@ -105,6 +106,7 @@ function LoginForm() {
     try {
       localStorage.setItem('asma_last_activity', Date.now().toString());
     } catch {}
+    window.dispatchEvent(new Event('asma:auth-changed'));
 
     if (callbackUrl) {
       router.push(callbackUrl);
@@ -185,9 +187,9 @@ function LoginForm() {
                 </div>
                 <span className="font-semibold text-zinc-900 text-sm group-hover:text-[#004A6B] transition-colors">ASMA UIN Jakarta</span>
               </Link>
-              <h2 className="text-2xl font-semibold text-zinc-950 tracking-tight">
+              <h1 className="text-2xl font-semibold text-zinc-950 tracking-tight">
                 Masuk ke Akun Anda
-              </h2>
+              </h1>
               <p className="text-xs text-zinc-600 mt-1 font-normal">
                 Gunakan NIM bagi Mahasiswa atau NIP bagi Dosen / Tenaga Kependidikan
               </p>
@@ -309,6 +311,7 @@ function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-700"
                   >
                     {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}

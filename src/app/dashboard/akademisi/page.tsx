@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -34,6 +34,7 @@ export default function AkademisiDashboard() {
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const hasMountedFilters = useRef(false);
 
   const fetchAspirations = useCallback(async () => {
     try {
@@ -86,6 +87,10 @@ export default function AkademisiDashboard() {
   }, []);
 
   useEffect(() => {
+    if (!hasMountedFilters.current) {
+      hasMountedFilters.current = true;
+      return;
+    }
     const timer = setTimeout(() => {
       fetchAspirations();
     }, 250);
@@ -94,6 +99,8 @@ export default function AkademisiDashboard() {
 
   const scopeLabel = user?.scope_level
     ? TARGET_LEVEL_LABELS[user.scope_level as keyof typeof TARGET_LEVEL_LABELS]?.label
+    : loading
+    ? 'Memuat ranah...'
     : 'Belum Ditentukan';
 
   return (
