@@ -249,7 +249,20 @@ function AjukanAspirasiForm() {
         throw new Error(data.error || 'Gagal mengirim aspirasi.');
       }
 
-      router.push(`/ajukan/sukses/${data.ticket_code}`);
+      const createdTicketCode = data?.ticket_code || data?.aspiration?.ticket_code;
+      if (!createdTicketCode || typeof createdTicketCode !== 'string') {
+        throw new Error('Kode tiket tidak diterima dari server. Silakan periksa dasbor Anda.');
+      }
+
+      try {
+        if (data?.aspiration) {
+          sessionStorage.setItem('asma_last_submitted_aspiration', JSON.stringify(data.aspiration));
+        }
+      } catch {
+        // Ignore sessionStorage errors in restricted browser modes
+      }
+
+      router.push(`/ajukan/sukses/${encodeURIComponent(createdTicketCode)}`);
     } catch (err: any) {
       setError(err.message || 'Terjadi kesalahan sistem saat pengiriman.');
       setLoading(false);

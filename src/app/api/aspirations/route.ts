@@ -391,6 +391,7 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         message: 'Aspirasi berhasil dikirim.',
+        ticket_code: newAspiration.ticket_code,
         aspiration: newAspiration,
       },
       { status: 201 }
