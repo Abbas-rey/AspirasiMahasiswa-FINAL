@@ -322,7 +322,7 @@ export default function AkademisiAspirasiDetailPage() {
               <StatusBadge status={aspiration.current_status} size="md" />
             </div>
 
-            <h1 className="text-xl font-semibold text-zinc-950 mt-4 leading-snug">
+            <h1 className="text-xl font-semibold text-zinc-950 mt-4 leading-snug break-words [overflow-wrap:anywhere]">
               {aspiration.title}
             </h1>
 
@@ -378,7 +378,7 @@ export default function AkademisiAspirasiDetailPage() {
               <span className="text-xs font-mono text-zinc-500 block">
                 Uraian lengkap kejadian
               </span>
-              <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 text-xs text-zinc-800 leading-relaxed whitespace-pre-wrap">
+              <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 text-xs text-zinc-800 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                 {aspiration.description}
               </div>
             </div>

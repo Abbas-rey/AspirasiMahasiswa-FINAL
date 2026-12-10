@@ -307,10 +307,10 @@ export default function MahasiswaDashboard() {
                       <StatusBadge status={asp.current_status} size="sm" />
                     </div>
 
-                    <h3 className="text-sm font-semibold text-zinc-950 group-hover:text-[#004A6B] transition-colors line-clamp-1 mb-1">
+                    <h3 className="text-sm font-semibold text-zinc-950 group-hover:text-[#004A6B] transition-colors line-clamp-1 break-words [overflow-wrap:anywhere] mb-1">
                       {asp.title}
                     </h3>
-                    <p className="text-xs text-zinc-600 line-clamp-2 leading-relaxed mb-3">
+                    <p className="text-xs text-zinc-600 line-clamp-2 leading-relaxed break-words [overflow-wrap:anywhere] mb-3">
                       {asp.description}
                     </p>
 
@@ -424,7 +424,7 @@ export default function MahasiswaDashboard() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 className="text-lg font-semibold text-zinc-950">
+              <h2 className="text-lg font-semibold text-zinc-950 break-words [overflow-wrap:anywhere] min-w-0">
                 {selectedAspiration.title}
               </h2>
               <StatusBadge status={selectedAspiration.current_status} size="md" />
@@ -455,7 +455,7 @@ export default function MahasiswaDashboard() {
               <span className="text-xs font-mono text-zinc-500 block">
                 Deskripsi kejadian
               </span>
-              <p className="text-xs text-zinc-800 leading-relaxed bg-zinc-50 p-4 rounded-lg border border-zinc-200 whitespace-pre-wrap">
+              <p className="text-xs text-zinc-800 leading-relaxed bg-zinc-50 p-4 rounded-lg border border-zinc-200 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                 {selectedAspiration.description}
               </p>
             </div>

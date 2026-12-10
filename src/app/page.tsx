@@ -283,7 +283,7 @@ export default function LandingPage() {
           <div className="max-w-4xl mx-auto px-4 sm:px-6">
             <div className="bg-white rounded-2xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-zinc-100">
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="font-mono text-xs font-semibold text-zinc-700 bg-zinc-100 px-2.5 py-0.5 rounded-md">
                       {trackResult.ticket_code}
@@ -292,14 +292,14 @@ export default function LandingPage() {
                       {TARGET_LEVEL_LABELS[trackResult.target_level as keyof typeof TARGET_LEVEL_LABELS]?.label}
                     </span>
                   </div>
-                  <h3 className="text-lg sm:text-xl font-semibold text-zinc-900">
+                  <h3 className="text-lg sm:text-xl font-semibold text-zinc-900 break-words [overflow-wrap:anywhere]">
                     {trackResult.title}
                   </h3>
                 </div>
                 <StatusBadge status={trackResult.current_status} size="md" />
               </div>
 
-              <p className="text-xs sm:text-sm text-zinc-700 leading-relaxed">
+              <p className="text-xs sm:text-sm text-zinc-700 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                 {trackResult.description}
               </p>
 

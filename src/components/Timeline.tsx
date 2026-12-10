@@ -205,7 +205,7 @@ export function Timeline({
               )}
 
               {item.note && (
-                <p className="text-xs text-zinc-700 leading-relaxed whitespace-pre-wrap">
+                <p className="text-xs text-zinc-700 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                   {item.note}
                 </p>
               )}

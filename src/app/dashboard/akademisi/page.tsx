@@ -322,7 +322,7 @@ export default function AkademisiDashboard() {
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   {/* Left Info */}
-                  <div className="space-y-1.5 flex-1">
+                  <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs font-semibold text-[#004A6B] bg-[#F0F7FA] border border-[#BFD8E3] px-2 py-0.5 rounded">
                         {asp.ticket_code}
@@ -360,10 +360,10 @@ export default function AkademisiDashboard() {
                       )}
                     </div>
 
-                    <h3 className="text-sm font-semibold text-zinc-950 group-hover:text-[#004A6B] transition-colors">
+                    <h3 className="text-sm font-semibold text-zinc-950 group-hover:text-[#004A6B] transition-colors break-words [overflow-wrap:anywhere]">
                       {asp.title}
                     </h3>
-                    <p className="text-xs text-zinc-600 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-zinc-600 line-clamp-2 leading-relaxed break-words [overflow-wrap:anywhere]">
                       {asp.description}
                     </p>
                   </div>

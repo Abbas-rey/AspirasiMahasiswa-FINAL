@@ -138,7 +138,7 @@ function LacakStatusContent() {
 
         {/* Result Card */}
         {aspiration && (
-          <div className="bg-white rounded-xl p-6 border border-zinc-200 space-y-5">
+          <div className="bg-white rounded-xl p-6 border border-zinc-200 space-y-5 overflow-hidden">
             {/* Header info */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-zinc-200">
               <div className="flex items-center gap-2 flex-wrap">
@@ -157,7 +157,7 @@ function LacakStatusContent() {
 
             {/* Title */}
             <div>
-              <h2 className="text-lg font-semibold text-zinc-950 leading-snug">
+              <h2 className="text-lg font-semibold text-zinc-950 leading-snug break-words [overflow-wrap:anywhere]">
                 {aspiration.title}
               </h2>
               <div className="mt-2 flex items-center gap-1.5 text-xs text-zinc-500 font-mono">
@@ -167,7 +167,7 @@ function LacakStatusContent() {
             </div>
 
             {/* Description */}
-            <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 text-xs text-zinc-800 leading-relaxed whitespace-pre-wrap">
+            <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 text-xs text-zinc-800 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
               {aspiration.description}
             </div>
 
