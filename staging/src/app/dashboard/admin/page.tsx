@@ -60,6 +60,7 @@ export default function AdminDashboard() {
   const [newScope, setNewScope] = useState<TargetLevel>('JURUSAN');
   const [customPassword, setCustomPassword] = useState('');
   const [addLoading, setAddLoading] = useState(false);
+  const [addModalError, setAddModalError] = useState<string | null>(null);
 
   // Bulk Import CSV + Preview state
   const [bulkCsv, setBulkCsv] = useState('');
@@ -142,6 +143,7 @@ export default function AdminDashboard() {
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setAddLoading(true);
+    setAddModalError(null);
     setActionNotice(null);
 
     try {
@@ -162,6 +164,7 @@ export default function AdminDashboard() {
       if (!res.ok) throw new Error(data.error || 'Gagal menambahkan user');
 
       setShowAddModal(false);
+      setAddModalError(null);
       setNewNimNip('');
       setNewName('');
       setNewEmail('');
@@ -170,7 +173,7 @@ export default function AdminDashboard() {
       fetchUsers();
       fetchStats();
     } catch (err: any) {
-      setActionNotice({ type: 'error', message: err.message });
+      setAddModalError(err.message || 'Gagal menambahkan user');
     } finally {
       setAddLoading(false);
     }
@@ -633,7 +636,10 @@ export default function AdminDashboard() {
                 <span>Bulk import</span>
               </button>
               <button
-                onClick={() => setShowAddModal(true)}
+                onClick={() => {
+                  setAddModalError(null);
+                  setShowAddModal(true);
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <UserPlus size={13} strokeWidth={1.5} />
@@ -822,12 +828,25 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 mb-4">
               <h3 className="text-sm font-semibold text-zinc-900">Tambah pengguna baru</h3>
               <button
-                onClick={() => setShowAddModal(false)}
+                onClick={() => {
+                  setAddModalError(null);
+                  setShowAddModal(false);
+                }}
                 className="w-7 h-7 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-600 flex items-center justify-center text-xs transition-colors"
               >
                 <X size={14} strokeWidth={1.5} />
               </button>
             </div>
+
+            {addModalError && (
+              <div
+                role="alert"
+                className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2"
+              >
+                <AlertCircle size={15} strokeWidth={1.5} className="shrink-0 text-red-600 mt-0.5" />
+                <span>{addModalError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleAddUser} className="space-y-3.5 text-xs">
               <div>

@@ -54,7 +54,11 @@ export async function getSession(): Promise<TokenPayload | null> {
   return await verifyToken(token);
 }
 
-export function setSessionCookie(response: NextResponse, token: string): void {
+export function setSessionCookie(
+  response: NextResponse,
+  token: string,
+  rememberMe: boolean = true
+): void {
   response.cookies.set({
     name: COOKIE_NAME,
     value: token,
@@ -62,7 +66,7 @@ export function setSessionCookie(response: NextResponse, token: string): void {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    ...(rememberMe ? { maxAge: 60 * 60 * 24 * 7 } : {}),
   });
 }
 

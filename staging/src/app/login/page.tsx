@@ -150,6 +150,7 @@ function LoginForm() {
         body: JSON.stringify({
           nim_nip: nimNip,
           password,
+          remember_me: rememberMe,
         }),
       });
 

@@ -331,7 +331,7 @@ export function Navbar() {
           </nav>
 
           {/* Right: CTA Button / User Profile */}
-          <div className="hidden sm:flex items-center gap-2.5">
+          <div className="hidden md:flex items-center gap-2.5">
             {loading && pathname.startsWith('/dashboard') ? (
               <div className="w-36 h-9 bg-zinc-100 rounded-lg" />
             ) : currentUser ? (
