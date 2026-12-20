@@ -274,8 +274,17 @@ export default function MahasiswaDashboard() {
                 return (
                   <div
                     key={asp.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Lihat detail aspirasi ${asp.ticket_code}: ${asp.title}`}
                     onClick={() => setSelectedAspiration(asp)}
-                    className="bg-white rounded-xl p-5 border border-zinc-200 hover:border-[#004A6B]/60 hover:shadow-card transition-[border-color,box-shadow] cursor-pointer group"
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        setSelectedAspiration(asp);
+                      }
+                    }}
+                    className="bg-white rounded-xl p-5 border border-zinc-200 hover:border-[#004A6B]/60 hover:shadow-card focus:outline-none focus:ring-2 focus:ring-[#004A6B]/40 focus:border-[#004A6B] transition-[border-color,box-shadow] cursor-pointer group"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                       <div className="flex items-center gap-2 flex-wrap text-xs text-zinc-600">

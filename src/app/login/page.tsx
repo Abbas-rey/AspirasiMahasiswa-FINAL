@@ -75,6 +75,7 @@ function LoginForm() {
         body: JSON.stringify({
           nim_nip: nimNip,
           password,
+          remember_me: rememberMe,
         }),
       });
 
@@ -108,8 +109,10 @@ function LoginForm() {
     } catch {}
     window.dispatchEvent(new Event('asma:auth-changed'));
 
-    if (callbackUrl) {
+    const isSafeCallback = callbackUrl.startsWith('/') && !callbackUrl.startsWith('//');
+    if (isSafeCallback) {
       router.push(callbackUrl);
+      router.refresh();
       return;
     }
     switch (role) {

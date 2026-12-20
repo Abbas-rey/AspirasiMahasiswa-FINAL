@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma';
 import { getDefaultPassword } from '@/lib/utils';
 import { TargetLevel } from '@prisma/client';
 import { sanitizeText } from '@/lib/security';
+import { deleteStoredFile } from '@/lib/storage';
 
 export async function DELETE(
   request: NextRequest,
@@ -24,12 +25,26 @@ export async function DELETE(
       );
     }
 
+    const userAttachments = await prisma.attachment.findMany({
+      where: { aspiration: { user_id: id } },
+      select: { file_path: true },
+    });
+
     await prisma.user.delete({
       where: { id },
     });
 
+    for (const att of userAttachments) {
+      await deleteStoredFile(att.file_path).catch((err) =>
+        console.warn('User attachment cleanup warning:', err)
+      );
+    }
+
     return NextResponse.json({ success: true, message: 'User berhasil dihapus.' });
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return NextResponse.json({ error: 'User tidak ditemukan.' }, { status: 404 });
+    }
     console.error('Delete user error:', error);
     return NextResponse.json({ error: 'Gagal menghapus user.' }, { status: 500 });
   }
@@ -81,8 +96,15 @@ export async function PATCH(
     // Validate scope_level if provided
     let cleanScopeLevel: TargetLevel | null = null;
     if (scope_level !== undefined) {
-      if (['JURUSAN', 'FAKULTAS', 'UNIVERSITAS'].includes(scope_level)) {
+      if (scope_level === null || scope_level === '') {
+        cleanScopeLevel = null;
+      } else if (['JURUSAN', 'FAKULTAS', 'UNIVERSITAS'].includes(scope_level)) {
         cleanScopeLevel = scope_level as TargetLevel;
+      } else {
+        return NextResponse.json(
+          { error: 'Ranah/scope_level tidak valid. Gunakan JURUSAN, FAKULTAS, atau UNIVERSITAS.' },
+          { status: 400 }
+        );
       }
     }
 

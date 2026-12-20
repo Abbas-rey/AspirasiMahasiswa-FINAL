@@ -147,6 +147,10 @@ export async function GET(request: NextRequest) {
         const base = item.is_anonymous
           ? {
               ...item,
+              user_id: 'ANONYMOUS',
+              attachments: item.attachments.map((att) =>
+                att.kind === 'SUBMISSION' ? { ...att, uploaded_by_id: null } : att
+              ),
               user: {
                 id: 'ANONYMOUS',
                 name: 'Mahasiswa (Anonim)',

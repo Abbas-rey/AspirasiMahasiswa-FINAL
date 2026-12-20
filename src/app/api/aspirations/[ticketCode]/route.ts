@@ -101,11 +101,15 @@ export async function GET(
       }
     }
 
-    // Strict Privacy: censor user info if anonymous for AKADEMISI
+    // Strict Privacy: censor user info & submission uploader IDs if anonymous for AKADEMISI
     if (aspiration.is_anonymous && session.role === 'AKADEMISI') {
       return NextResponse.json({
         aspiration: {
           ...aspiration,
+          user_id: 'ANONYMOUS',
+          attachments: aspiration.attachments.map((att) =>
+            att.kind === 'SUBMISSION' ? { ...att, uploaded_by_id: null } : att
+          ),
           is_read_only_transferred: isReadOnlyTransferred,
           user: {
             id: 'ANONYMOUS',
@@ -352,15 +356,17 @@ export async function DELETE(
       );
     }
 
-    if (aspiration.attachments && aspiration.attachments.length > 0) {
-      for (const att of aspiration.attachments) {
-        await deleteStoredFile(att.file_path);
-      }
-    }
+    const attachmentPaths = (aspiration.attachments || []).map((att) => att.file_path);
 
     await prisma.aspiration.delete({
       where: { id: aspiration.id },
     });
+
+    for (const filePath of attachmentPaths) {
+      await deleteStoredFile(filePath).catch((err) =>
+        console.warn('Attachment cleanup warning after delete:', err)
+      );
+    }
 
     return NextResponse.json({
       success: true,

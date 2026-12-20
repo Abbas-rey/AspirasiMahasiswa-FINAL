@@ -20,9 +20,6 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://aspirasimahasiswafstuinjakarta.vercel.app'),
-  alternates: {
-    canonical: '/',
-  },
   title: {
     default: 'ASMA — Sistem Aspirasi Mahasiswa Resmi FST UIN Jakarta',
     template: '%s | ASMA FST UIN Jakarta',

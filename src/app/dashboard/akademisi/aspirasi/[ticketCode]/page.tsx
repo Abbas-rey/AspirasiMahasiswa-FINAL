@@ -548,7 +548,7 @@ export default function AkademisiAspirasiDetailPage() {
                 </div>
               )}
 
-              <form onSubmit={handleUpdateSubmit} className="space-y-4">
+              <form onSubmit={handleUpdateSubmit} noValidate className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-zinc-900 mb-1.5">
                     Ubah status laporan
@@ -559,6 +559,9 @@ export default function AkademisiAspirasiDetailPage() {
                     className="w-full px-3 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 bg-white focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 transition-colors"
                   >
                     <option value="DITERIMA">Diajukan (Verifikasi awal)</option>
+                    {aspiration.current_status === 'DIALIHKAN' && (
+                      <option value="DIALIHKAN">Dialihkan (Disposisi masuk — pilih status baru)</option>
+                    )}
                     <option value="DIPROSES">Diproses (Sedang ditelaah/dikoordinasikan)</option>
                     <option value="DITINDAKLANJUTI">Ditindaklanjuti (Aksi di lapangan)</option>
                     <option value="SELESAI">Selesai (Tuntas dan ditutup)</option>

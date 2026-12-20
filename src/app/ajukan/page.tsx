@@ -51,8 +51,10 @@ function AjukanAspirasiForm() {
   // Step 1: Mode, Tujuan & Kategori
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [targetLevel, setTargetLevel] = useState<'JURUSAN' | 'FAKULTAS' | 'UNIVERSITAS'>('JURUSAN');
-  const [categoryId, setCategoryId] = useState<number>(1);
+  const [categoryId, setCategoryId] = useState<number | null>(null);
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState<string | null>(null);
 
   // Step 2: Detail Kejadian & Bukti
   const [title, setTitle] = useState('');
@@ -71,21 +73,41 @@ function AjukanAspirasiForm() {
     }
   };
 
-  useEffect(() => {
+  const loadCategories = () => {
+    setCategoriesLoading(true);
+    setCategoriesError(null);
     fetch('/api/categories')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.categories) {
-          setCategoriesList(data.categories);
-          if (preselectedCategory) {
-            const found = data.categories.find(
-              (c: any) => c.category_name.toLowerCase() === preselectedCategory.toLowerCase()
-            );
-            if (found) setCategoryId(found.id);
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !Array.isArray(data?.categories) || data.categories.length === 0) {
+          throw new Error(data?.error || 'Gagal memuat daftar kategori aspirasi.');
+        }
+        setCategoriesList(data.categories);
+        if (preselectedCategory) {
+          const found = data.categories.find(
+            (c: any) => c.category_name.toLowerCase() === preselectedCategory.toLowerCase()
+          );
+          if (found) {
+            setCategoryId(found.id);
+            return;
           }
         }
+        setCategoryId((prev) =>
+          prev && data.categories.some((c: any) => c.id === prev) ? prev : data.categories[0].id
+        );
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        console.error(err);
+        setCategoriesError(err?.message || 'Gagal memuat daftar kategori aspirasi.');
+        setCategoryId(null);
+      })
+      .finally(() => {
+        setCategoriesLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    loadCategories();
   }, [preselectedCategory]);
 
   const MAX_FILES = 5;
@@ -217,6 +239,12 @@ function AjukanAspirasiForm() {
       return;
     }
 
+    if (!categoryId) {
+      setError('Kategori aspirasi belum terpilih. Silakan kembali ke Tahap 1 untuk memilih kategori.');
+      setStep(1);
+      return;
+    }
+
     setFieldErrors({});
     setLoading(true);
     setError(null);
@@ -228,7 +256,7 @@ function AjukanAspirasiForm() {
       formData.append('incident_date', incidentDate);
       formData.append('incident_time', incidentTime.trim());
       formData.append('target_level', targetLevel);
-      formData.append('category_id', categoryId.toString());
+      formData.append('category_id', String(categoryId));
       formData.append('is_anonymous', isAnonymous ? 'true' : 'false');
       if (driveLink.trim()) {
         formData.append('drive_link', driveLink.trim());
@@ -456,6 +484,24 @@ function AjukanAspirasiForm() {
             <span className="text-xs font-mono text-zinc-800 font-semibold block mb-2.5">
               3. Kategori aspirasi
             </span>
+            {categoriesError ? (
+              <div role="alert" className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-900 flex items-center justify-between gap-3">
+                <span>{categoriesError}</span>
+                <button
+                  type="button"
+                  onClick={loadCategories}
+                  className="px-3 py-1.5 rounded-md bg-white border border-red-300 text-red-800 font-semibold hover:bg-red-100 transition-colors shrink-0"
+                >
+                  Coba lagi
+                </button>
+              </div>
+            ) : categoriesLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-20 rounded-lg bg-zinc-100 animate-pulse border border-zinc-200" />
+                ))}
+              </div>
+            ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Kategori aspirasi">
               {categoriesList.map((cat) => {
                 const isSelected = categoryId === cat.id;
@@ -483,6 +529,7 @@ function AjukanAspirasiForm() {
                 );
               })}
             </div>
+            )}
           </div>
 
           <div className="pt-1 flex justify-end">
