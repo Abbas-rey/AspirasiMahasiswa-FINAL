@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -16,6 +16,36 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { FirstLoginPasswordModal } from '@/components/FirstLoginPasswordModal';
+
+interface StagingAccount {
+  nim_nip: string;
+  name: string;
+  role: 'MAHASISWA' | 'AKADEMISI' | 'ADMIN';
+  scope_level: string | null;
+}
+
+const DEFAULT_STAGING_ACCOUNTS: StagingAccount[] = [
+  { nim_nip: '1251420001', name: 'Fathia Rahma', role: 'MAHASISWA', scope_level: null },
+  { nim_nip: '1251420044', name: 'Achmad Suva', role: 'MAHASISWA', scope_level: null },
+  { nim_nip: '1251420099', name: 'Dimas Pratama', role: 'MAHASISWA', scope_level: null },
+  { nim_nip: '198503152010121002', name: 'Dr. Husni Teja Sukmana, S.T., M.Sc., Ph.D.', role: 'AKADEMISI', scope_level: 'JURUSAN' },
+  { nim_nip: '197608222005011003', name: 'Prof. Dr. Frans Sudirjo, M.Kom.', role: 'AKADEMISI', scope_level: 'FAKULTAS' },
+  { nim_nip: '197001011995031001', name: 'Drs. H. Mamat Salam, M.Si.', role: 'AKADEMISI', scope_level: 'UNIVERSITAS' },
+  { nim_nip: 'admin', name: 'Administrator Pusat Sistem ASMA', role: 'ADMIN', scope_level: null },
+];
+
+function getStagingDefaultPassword(nimNip: string): string {
+  return nimNip === 'admin' ? 'admin123' : `Uin${nimNip}`;
+}
+
+function formatRoleLabel(account: StagingAccount): string {
+  if (account.role === 'ADMIN') return 'Admin';
+  if (account.role === 'MAHASISWA') return 'Mahasiswa';
+  if (account.scope_level === 'JURUSAN') return 'Akademisi · Jurusan';
+  if (account.scope_level === 'FAKULTAS') return 'Akademisi · Fakultas';
+  if (account.scope_level === 'UNIVERSITAS') return 'Akademisi · Universitas';
+  return 'Akademisi';
+}
 
 function LoginForm() {
   const router = useRouter();
@@ -40,6 +70,51 @@ function LoginForm() {
 
   // Forgot password helper modal
   const [showForgotModal, setShowForgotModal] = useState(false);
+
+  // Staging account picker dropdown (opens when focusing/clicking NIM input)
+  const [stagingAccounts, setStagingAccounts] = useState<StagingAccount[]>(DEFAULT_STAGING_ACCOUNTS);
+  const [showAccountDropdown, setShowAccountDropdown] = useState(false);
+  const accountPickerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    fetch('/api/staging/accounts')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.accounts) && data.accounts.length > 0) {
+          setStagingAccounts(data.accounts);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (accountPickerRef.current && !accountPickerRef.current.contains(event.target as Node)) {
+        setShowAccountDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const query = nimNip.trim().toLowerCase();
+  const exactSelected = stagingAccounts.some((acc) => acc.nim_nip.toLowerCase() === query);
+  const filteredAccounts =
+    !query || exactSelected
+      ? stagingAccounts
+      : stagingAccounts.filter(
+          (acc) =>
+            acc.nim_nip.toLowerCase().includes(query) ||
+            acc.name.toLowerCase().includes(query) ||
+            formatRoleLabel(acc).toLowerCase().includes(query)
+        );
+
+  const handleSelectStagingAccount = (account: StagingAccount) => {
+    setNimNip(account.nim_nip);
+    setPassword(getStagingDefaultPassword(account.nim_nip));
+    setError(null);
+    setShowAccountDropdown(false);
+  };
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -168,7 +243,7 @@ function LoginForm() {
       )}
 
       {/* Main Split Screen Container */}
-      <div className="max-w-4xl w-full bg-white rounded-2xl shadow-card border border-zinc-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
+      <div className="max-w-4xl w-full bg-white rounded-2xl shadow-card border border-zinc-200 overflow-visible grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
         {/* Left Side: Login Form (7 cols on lg) */}
         <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between">
           <div>
@@ -266,7 +341,7 @@ function LoginForm() {
 
             {/* Form */}
             <form onSubmit={handleLogin} className="space-y-4">
-              <div>
+              <div ref={accountPickerRef}>
                 <label htmlFor="login-nim" className="block text-xs font-semibold text-zinc-900 mb-1.5">
                   NIM / NIP / Username
                 </label>
@@ -276,11 +351,61 @@ function LoginForm() {
                     id="login-nim"
                     type="text"
                     value={nimNip}
-                    onChange={(e) => setNimNip(e.target.value)}
+                    onChange={(e) => {
+                      setNimNip(e.target.value);
+                      setShowAccountDropdown(true);
+                    }}
+                    onFocus={() => setShowAccountDropdown(true)}
+                    onClick={() => setShowAccountDropdown(true)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setShowAccountDropdown(false);
+                    }}
+                    autoComplete="off"
                     placeholder="Contoh: 1251420044 atau NIP"
                     required
+                    aria-expanded={showAccountDropdown}
+                    aria-controls="staging-account-listbox"
                     className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#004A6B]/20 focus:border-[#004A6B] transition-colors"
                   />
+                  {showAccountDropdown && filteredAccounts.length > 0 && (
+                    <div
+                      id="staging-account-listbox"
+                      role="listbox"
+                      aria-label="Daftar akun Staging"
+                      className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white border border-zinc-200 rounded-xl shadow-lg max-h-72 overflow-y-auto divide-y divide-zinc-100"
+                    >
+                      {filteredAccounts.map((account) => {
+                        const isSelected = nimNip === account.nim_nip;
+                        return (
+                          <button
+                            key={account.nim_nip}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              handleSelectStagingAccount(account);
+                            }}
+                            className={`w-full text-left px-3.5 py-2.5 hover:bg-[#F0F7FA] transition-colors flex items-center justify-between gap-3 ${
+                              isSelected ? 'bg-[#F0F7FA]' : ''
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-zinc-900 truncate">
+                                {account.name}
+                              </p>
+                              <p className="text-[11px] font-mono text-zinc-500 truncate mt-0.5">
+                                {account.nim_nip}
+                              </p>
+                            </div>
+                            <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-200">
+                              {formatRoleLabel(account)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -354,7 +479,7 @@ function LoginForm() {
         </div>
 
         {/* Right Side: Official Civic Azure Panel */}
-        <div className="hidden lg:flex lg:col-span-5 bg-[#004A6B] border-l border-[#00364E] p-10 flex-col justify-between text-white">
+        <div className="hidden lg:flex lg:col-span-5 bg-[#004A6B] border-l border-[#00364E] lg:rounded-r-2xl p-10 flex-col justify-between text-white">
           {/* Top label */}
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#8CB9CC]" />
