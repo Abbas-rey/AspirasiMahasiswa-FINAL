@@ -82,24 +82,12 @@ export async function POST(
     const toLabel = TARGET_LEVEL_LABELS[toLevel]?.label || toLevel;
 
     const result = await prisma.$transaction(async (tx) => {
-      const updatedCount = await tx.aspiration.updateMany({
-        where: {
-          id: aspiration.id,
-          target_level: fromLevel,
-          current_status: { notIn: ['SELESAI', 'DITOLAK'] },
-        },
+      const updated = await tx.aspiration.update({
+        where: { id: aspiration.id },
         data: {
           target_level: toLevel,
           current_status: 'DIALIHKAN',
         },
-      });
-
-      if (updatedCount.count === 0) {
-        return null;
-      }
-
-      const updated = await tx.aspiration.findUniqueOrThrow({
-        where: { id: aspiration.id },
       });
 
       const disposition = await tx.dispositionLog.create({
@@ -124,13 +112,6 @@ export async function POST(
 
       return { updated, disposition };
     });
-
-    if (!result) {
-      return NextResponse.json(
-        { error: 'Aspirasi sudah berubah status atau sudah dialihkan oleh peninjau lain.' },
-        { status: 409 }
-      );
-    }
 
     return NextResponse.json({
       success: true,

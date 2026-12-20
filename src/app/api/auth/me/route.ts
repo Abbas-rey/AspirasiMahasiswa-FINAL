@@ -35,33 +35,23 @@ export async function GET() {
     }
   }
 
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: payload.id },
-      select: {
-        id: true,
-        nim_nip: true,
-        name: true,
-        email: true,
-        role: true,
-        scope_level: true,
-        must_change_pwd: true,
-        created_at: true,
-      },
-    });
+  const user = await prisma.user.findUnique({
+    where: { id: payload.id },
+    select: {
+      id: true,
+      nim_nip: true,
+      name: true,
+      email: true,
+      role: true,
+      scope_level: true,
+      must_change_pwd: true,
+      created_at: true,
+    },
+  });
 
-    if (!user) {
-      const response = NextResponse.json({ user: null }, { status: 404 });
-      clearSessionCookie(response);
-      return response;
-    }
-
-    return NextResponse.json({ user });
-  } catch (error) {
-    console.error('Fetch current user error:', error);
-    return NextResponse.json(
-      { user: null, error: 'Gagal memeriksa sesi pada database.' },
-      { status: 503 }
-    );
+  if (!user) {
+    return NextResponse.json({ user: null }, { status: 404 });
   }
+
+  return NextResponse.json({ user });
 }

@@ -35,13 +35,8 @@ export default function AkademisiDashboard() {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const hasMountedFilters = useRef(false);
-  const fetchAbortRef = useRef<AbortController | null>(null);
 
   const fetchAspirations = useCallback(async () => {
-    fetchAbortRef.current?.abort();
-    const controller = new AbortController();
-    fetchAbortRef.current = controller;
-
     try {
       const params = new URLSearchParams();
       params.set('view', activeView);
@@ -49,9 +44,7 @@ export default function AkademisiDashboard() {
       if (selectedStatus !== 'ALL') params.set('status', selectedStatus);
       if (selectedCategory !== 'ALL') params.set('category_id', selectedCategory);
 
-      const res = await fetch(`/api/aspirations?${params.toString()}`, {
-        signal: controller.signal,
-      });
+      const res = await fetch(`/api/aspirations?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         setAspirations(data.aspirations || []);
@@ -60,14 +53,9 @@ export default function AkademisiDashboard() {
         const eData = await res.json().catch(() => null);
         setFetchError(eData?.error || 'Gagal memuat daftar aspirasi dari server.');
       }
-    } catch (err: any) {
-      if (err?.name === 'AbortError') return;
+    } catch (err) {
       console.error('Error fetching aspirations:', err);
       setFetchError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
-    } finally {
-      if (fetchAbortRef.current === controller) {
-        setLoading(false);
-      }
     }
   }, [activeView, search, selectedStatus, selectedCategory]);
 
@@ -179,13 +167,7 @@ export default function AkademisiDashboard() {
         <div className="inline-flex items-center gap-1.5 bg-zinc-100 p-1 rounded-lg border border-zinc-200">
           <button
             type="button"
-            onClick={() => {
-              if (activeView !== 'active') {
-                setAspirations([]);
-                setLoading(true);
-                setActiveView('active');
-              }
-            }}
+            onClick={() => setActiveView('active')}
             className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               activeView === 'active'
                 ? 'bg-[#004A6B] text-white'
@@ -196,13 +178,7 @@ export default function AkademisiDashboard() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (activeView !== 'transferred') {
-                setAspirations([]);
-                setLoading(true);
-                setActiveView('transferred');
-              }
-            }}
+            onClick={() => setActiveView('transferred')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               activeView === 'transferred'
                 ? 'bg-[#004A6B] text-white'

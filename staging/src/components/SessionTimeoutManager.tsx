@@ -17,15 +17,13 @@ export function SessionTimeoutManager() {
 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
-  const showWarningModalRef = useRef(false);
-  showWarningModalRef.current = showWarningModal;
   const [secondsRemaining, setSecondsRemaining] = useState(120);
 
   const lastActivityRef = useRef<number>(Date.now());
   const lastWriteRef = useRef<number>(0);
   const isLoggingOutRef = useRef<boolean>(false);
 
-  // Check login state when pathname or auth state changes
+  // Check login state when pathname changes
   useEffect(() => {
     // Skip checking on /login page
     if (pathname === '/login') {
@@ -35,52 +33,45 @@ export function SessionTimeoutManager() {
     }
 
     let isMounted = true;
-    const syncAuthState = () => {
-      fetch('/api/auth/me')
-        .then((res) => {
-          if (!isMounted) return;
-          if (res.ok) {
-            isLoggingOutRef.current = false;
-            setIsLoggedIn(true);
-            const now = Date.now();
-            lastActivityRef.current = now;
-            try {
-              const stored = localStorage.getItem(STORAGE_KEY);
-              if (!stored) {
-                localStorage.setItem(STORAGE_KEY, now.toString());
-              } else {
-                lastActivityRef.current = parseInt(stored, 10) || now;
-              }
-            } catch {
-              // localStorage not available
+    fetch('/api/auth/me')
+      .then((res) => {
+        if (!isMounted) return;
+        if (res.ok) {
+          setIsLoggedIn(true);
+          const now = Date.now();
+          lastActivityRef.current = now;
+          try {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (!stored) {
+              localStorage.setItem(STORAGE_KEY, now.toString());
+            } else {
+              lastActivityRef.current = parseInt(stored, 10) || now;
             }
-          } else {
-            res.json().then((data) => {
-              if (data?.reason === 'device_limit') {
-                try {
-                  localStorage.removeItem(STORAGE_KEY);
-                } catch {}
-                window.location.href = '/login?reason=device_limit';
-              }
-            }).catch(() => {});
-            setIsLoggedIn(false);
-            setShowWarningModal(false);
+          } catch {
+            // localStorage not available
           }
-        })
-        .catch(() => {
-          if (isMounted) {
-            setIsLoggedIn(false);
-            setShowWarningModal(false);
-          }
-        });
-    };
-
-    syncAuthState();
-    window.addEventListener('asma:auth-changed', syncAuthState);
+        } else {
+          res.json().then((data) => {
+            if (data?.reason === 'device_limit') {
+              try {
+                localStorage.removeItem(STORAGE_KEY);
+              } catch {}
+              window.location.href = '/login?reason=device_limit';
+            }
+          }).catch(() => {});
+          setIsLoggedIn(false);
+          setShowWarningModal(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setIsLoggedIn(false);
+          setShowWarningModal(false);
+        }
+      });
 
     return () => {
       isMounted = false;
-      window.removeEventListener('asma:auth-changed', syncAuthState);
     };
   }, [pathname]);
 
@@ -106,12 +97,14 @@ export function SessionTimeoutManager() {
   }, []);
 
   // Update activity timestamp (throttled)
-  // Do NOT auto-dismiss the warning modal on passive mouse/key movement so users can click its buttons
   const recordActivity = useCallback(() => {
-    if (!isLoggedIn || isLoggingOutRef.current || showWarningModalRef.current) return;
+    if (!isLoggedIn || isLoggingOutRef.current) return;
 
     const now = Date.now();
     lastActivityRef.current = now;
+
+    // If warning modal was open, user activity immediately dismisses it
+    setShowWarningModal(false);
 
     if (now - lastWriteRef.current >= THROTTLE_ACTIVITY_MS) {
       lastWriteRef.current = now;
@@ -159,12 +152,7 @@ export function SessionTimeoutManager() {
 
     // Cross-tab synchronization via storage event
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY) {
-        if (!e.newValue) {
-          setIsLoggedIn(false);
-          setShowWarningModal(false);
-          return;
-        }
+      if (e.key === STORAGE_KEY && e.newValue) {
         const timeFromOtherTab = parseInt(e.newValue, 10);
         if (!isNaN(timeFromOtherTab) && timeFromOtherTab > lastActivityRef.current) {
           lastActivityRef.current = timeFromOtherTab;
@@ -177,12 +165,10 @@ export function SessionTimeoutManager() {
     // Immediate check on tab focus or visibility change (e.g. laptop reopen after sleep)
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        // Check if session was invalidated remotely by another device or logged out
+        // Check if session was invalidated remotely by another device
         fetch('/api/auth/me')
           .then((res) => {
             if (!res.ok) {
-              setIsLoggedIn(false);
-              setShowWarningModal(false);
               res.json().then((data) => {
                 if (data?.reason === 'device_limit') {
                   try {

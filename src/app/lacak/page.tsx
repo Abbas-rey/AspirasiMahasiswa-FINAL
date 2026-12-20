@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -27,45 +27,30 @@ function LacakStatusContent() {
   const [loading, setLoading] = useState(false);
   const [aspiration, setAspiration] = useState<any | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const searchAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    setTicketCode(initialCode);
     if (initialCode) {
       searchTicket(initialCode);
     }
-    return () => {
-      searchAbortRef.current?.abort();
-    };
   }, [initialCode]);
 
   const searchTicket = async (code: string) => {
     if (!code.trim()) return;
-    searchAbortRef.current?.abort();
-    const controller = new AbortController();
-    searchAbortRef.current = controller;
-
     setLoading(true);
     setError(null);
     setAspiration(null);
 
     try {
-      const res = await fetch(
-        `/api/aspirations/track/${encodeURIComponent(code.trim().toUpperCase())}`,
-        { signal: controller.signal }
-      );
+      const res = await fetch(`/api/aspirations/track/${encodeURIComponent(code.trim().toUpperCase())}`);
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'Tiket aspirasi tidak ditemukan.');
       }
       setAspiration(data.aspiration);
     } catch (err: any) {
-      if (err?.name === 'AbortError') return;
       setError(err.message || 'Gagal mencari kode tiket.');
     } finally {
-      if (searchAbortRef.current === controller) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   };
 

@@ -38,8 +38,7 @@ export async function createSessionForUser(
     scope_level: TargetLevel | null;
     must_change_pwd: boolean;
   },
-  req?: NextRequest,
-  rememberMe: boolean = true
+  req?: NextRequest
 ): Promise<{ token: string; payload: TokenPayload; sessionId: string }> {
   // 1. Manage active sessions in DB with defensive error handling
   const sessionId = crypto.randomUUID();
@@ -84,7 +83,7 @@ export async function createSessionForUser(
     session_id: sessionId,
   };
 
-  const token = await signToken(payload, rememberMe ? '7d' : '12h');
+  const token = await signToken(payload, '7d');
   return { token, payload, sessionId };
 }
 

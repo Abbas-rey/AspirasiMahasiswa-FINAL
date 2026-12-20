@@ -86,7 +86,6 @@ export async function GET(
           select: {
             id: true,
             response_text: true,
-            responder_name: true,
             responded_at: true,
             responder: {
               select: {

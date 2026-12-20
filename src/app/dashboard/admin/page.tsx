@@ -60,8 +60,6 @@ export default function AdminDashboard() {
   const [newScope, setNewScope] = useState<TargetLevel>('JURUSAN');
   const [customPassword, setCustomPassword] = useState('');
   const [addLoading, setAddLoading] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
-  const usersAbortRef = useRef<AbortController | null>(null);
 
   // Bulk Import CSV + Preview state
   const [bulkCsv, setBulkCsv] = useState('');
@@ -107,10 +105,6 @@ export default function AdminDashboard() {
   };
 
   const fetchUsers = async () => {
-    usersAbortRef.current?.abort();
-    const controller = new AbortController();
-    usersAbortRef.current = controller;
-
     setLoadingUsers(true);
     setUsersError(null);
     try {
@@ -118,9 +112,7 @@ export default function AdminDashboard() {
       if (searchUser) params.set('search', searchUser);
       if (roleFilter !== 'ALL') params.set('role', roleFilter);
 
-      const res = await fetch(`/api/admin/users?${params.toString()}`, {
-        signal: controller.signal,
-      });
+      const res = await fetch(`/api/admin/users?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         setUsers(data.users || []);
@@ -128,14 +120,11 @@ export default function AdminDashboard() {
         const eData = await res.json().catch(() => null);
         setUsersError(eData?.error || 'Gagal memuat daftar pengguna dari server.');
       }
-    } catch (err: any) {
-      if (err?.name === 'AbortError') return;
+    } catch (err) {
       console.error('Fetch users error:', err);
       setUsersError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
     } finally {
-      if (usersAbortRef.current === controller) {
-        setLoadingUsers(false);
-      }
+      setLoadingUsers(false);
     }
   };
 
@@ -153,7 +142,6 @@ export default function AdminDashboard() {
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setAddLoading(true);
-    setAddError(null);
     setActionNotice(null);
 
     try {
@@ -182,7 +170,7 @@ export default function AdminDashboard() {
       fetchUsers();
       fetchStats();
     } catch (err: any) {
-      setAddError(err.message || 'Gagal menambahkan user.');
+      setActionNotice({ type: 'error', message: err.message });
     } finally {
       setAddLoading(false);
     }
@@ -834,25 +822,12 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 mb-4">
               <h3 className="text-sm font-semibold text-zinc-900">Tambah pengguna baru</h3>
               <button
-                onClick={() => {
-                  setShowAddModal(false);
-                  setAddError(null);
-                }}
+                onClick={() => setShowAddModal(false)}
                 className="w-7 h-7 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-600 flex items-center justify-center text-xs transition-colors"
               >
                 <X size={14} strokeWidth={1.5} />
               </button>
             </div>
-
-            {addError && (
-              <div
-                role="alert"
-                className="mb-3.5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2"
-              >
-                <AlertCircle size={15} strokeWidth={1.5} className="shrink-0 text-red-600 mt-0.5" />
-                <span>{addError}</span>
-              </div>
-            )}
 
             <form onSubmit={handleAddUser} className="space-y-3.5 text-xs">
               <div>
