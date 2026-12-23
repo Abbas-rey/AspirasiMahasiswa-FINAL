@@ -3,7 +3,8 @@ import { jwtVerify } from 'jose';
 import { COOKIE_NAME, TokenPayload, secretKey } from '@/lib/auth';
 
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  const callbackTarget = `${pathname}${search}`;
   const token = request.cookies.get(COOKIE_NAME)?.value;
 
   let session: TokenPayload | null = null;
@@ -38,7 +39,7 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith('/dashboard/mahasiswa') || pathname.startsWith('/ajukan')) {
     if (!session) {
       const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('callbackUrl', pathname);
+      loginUrl.searchParams.set('callbackUrl', callbackTarget);
       return NextResponse.redirect(loginUrl);
     }
     if (session.role !== 'MAHASISWA') {
@@ -58,7 +59,7 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith('/dashboard/akademisi')) {
     if (!session) {
       const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('callbackUrl', pathname);
+      loginUrl.searchParams.set('callbackUrl', callbackTarget);
       return NextResponse.redirect(loginUrl);
     }
     if (session.role !== 'AKADEMISI') {
@@ -77,7 +78,7 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith('/dashboard/admin')) {
     if (!session) {
       const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('callbackUrl', pathname);
+      loginUrl.searchParams.set('callbackUrl', callbackTarget);
       return NextResponse.redirect(loginUrl);
     }
     if (session.role !== 'ADMIN') {

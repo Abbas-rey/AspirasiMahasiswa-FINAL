@@ -41,7 +41,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { nim_nip, password } = body;
+    const { nim_nip, password, remember_me } = body;
+    const rememberMe = remember_me !== false;
 
     if (!nim_nip || !password || typeof nim_nip !== 'string' || typeof password !== 'string') {
       return NextResponse.json(
@@ -156,7 +157,8 @@ export async function POST(request: NextRequest) {
         scope_level: user.scope_level,
         must_change_pwd: false,
       },
-      request
+      request,
+      rememberMe
     );
 
     const response = NextResponse.json({
@@ -166,7 +168,7 @@ export async function POST(request: NextRequest) {
       user: sessionPayload,
     });
 
-    setSessionCookie(response, token);
+    setSessionCookie(response, token, rememberMe);
     return response;
   } catch (error: any) {
     const errCode = error?.code ? String(error.code) : '';

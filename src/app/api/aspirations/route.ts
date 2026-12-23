@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { generateTicketCode } from '@/lib/utils';
+import { generateTicketCode, getJakartaDateTimeParts, validateIncidentDateTime } from '@/lib/utils';
 import { AspirationStatus, TargetLevel } from '@prisma/client';
 import {
   sanitizeText,
@@ -270,6 +270,7 @@ export async function POST(request: NextRequest) {
     let category_id = 1;
     let is_anonymous = false;
     let drive_link = '';
+    let rawFiles: File[] = [];
     let uploadedFiles: Array<{ name: string; path: string; type: string; size: number }> = [];
 
     if (contentType.includes('multipart/form-data')) {
@@ -286,16 +287,10 @@ export async function POST(request: NextRequest) {
       category_id = parseInt((formData.get('category_id') as string) || '1', 10);
       is_anonymous = formData.get('is_anonymous') === 'true';
 
-      const rawFiles = [
+      rawFiles = [
         ...formData.getAll('files'),
         ...formData.getAll('file'),
       ].filter((item): item is File => item instanceof File && item.size > 0);
-
-      const storeResult = await validateAndStoreFiles(rawFiles, 'submissions', 0);
-      if (storeResult.error) {
-        return NextResponse.json({ error: storeResult.error }, { status: 400 });
-      }
-      uploadedFiles = storeResult.uploaded;
     } else {
       const body = await request.json();
       title = body.title || '';
@@ -327,11 +322,33 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Detail kejadian maksimal 2000 karakter.' }, { status: 400 });
     }
 
+    const effectiveIncidentDate = incident_date_raw.trim() || getJakartaDateTimeParts().date;
+    const dateTimeValidation = validateIncidentDateTime(effectiveIncidentDate, cleanIncidentTime);
+    if (!dateTimeValidation.valid || !dateTimeValidation.parsedDate) {
+      return NextResponse.json(
+        { error: dateTimeValidation.error || 'Tanggal atau waktu kejadian tidak valid.' },
+        { status: 400 }
+      );
+    }
+
     const categoryExists = await prisma.category.findUnique({
       where: { id: category_id },
     });
     if (!categoryExists) {
       return NextResponse.json({ error: 'Kategori yang dipilih tidak valid.' }, { status: 400 });
+    }
+
+    const normalizedDrive = normalizeExternalUrl(sanitizeText(drive_link));
+    if (normalizedDrive.error) {
+      return NextResponse.json({ error: normalizedDrive.error }, { status: 400 });
+    }
+
+    if (rawFiles.length > 0) {
+      const storeResult = await validateAndStoreFiles(rawFiles, 'submissions', 0);
+      if (storeResult.error) {
+        return NextResponse.json({ error: storeResult.error }, { status: 400 });
+      }
+      uploadedFiles = storeResult.uploaded;
     }
 
     let ticket_code = generateTicketCode();
@@ -341,12 +358,8 @@ export async function POST(request: NextRequest) {
       exists = await prisma.aspiration.findUnique({ where: { ticket_code } });
     }
 
-    const normalizedDrive = normalizeExternalUrl(sanitizeText(drive_link));
-    if (normalizedDrive.error) {
-      return NextResponse.json({ error: normalizedDrive.error }, { status: 400 });
-    }
-
-    const incidentDate = incident_date_raw ? new Date(incident_date_raw) : new Date();
+    const incidentDate = dateTimeValidation.parsedDate;
+    const normalizedIncidentTime = dateTimeValidation.normalizedTime || 'Waktu tidak dispesifikasikan';
 
     const newAspiration = await prisma.aspiration.create({
       data: {
@@ -358,7 +371,7 @@ export async function POST(request: NextRequest) {
         title: cleanTitle,
         description: cleanDescription,
         incident_date: incidentDate,
-        incident_time: cleanIncidentTime || 'Waktu tidak dispesifikasikan',
+        incident_time: normalizedIncidentTime,
         current_status: 'DITERIMA',
         drive_link: normalizedDrive.url,
         status_logs: {
