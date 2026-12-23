@@ -6,6 +6,7 @@ import {
   validatePasswordRules,
   formatDate,
   formatDateTime,
+  validateIncidentDateTime,
 } from '../../src/lib/utils.ts';
 
 describe('Utils Module — Tiket & Password Default', () => {
@@ -80,5 +81,44 @@ describe('Utils Module — Format Tanggal & Waktu WIB', () => {
     const formatted = formatDateTime('2026-12-20T02:30:00.000Z');
     assert.ok(formatted.endsWith('WIB'));
     assert.ok(formatted.includes('2026'));
+  });
+});
+
+describe('Utils Module — Validasi Tanggal & Waktu Kejadian (Anti Masa Depan)', () => {
+  // 2026-12-23 14:30 WIB (= 2026-12-23T07:30:00.000Z)
+  const fixedNow = new Date('2026-12-23T07:30:00.000Z');
+
+  it('menerima tanggal lampau dengan waktu kapan saja', () => {
+    const res = validateIncidentDateTime('2026-12-22', '23:45', fixedNow);
+    assert.equal(res.valid, true);
+    assert.equal(res.normalizedTime, '23:45 WIB');
+  });
+
+  it('menerima tanggal hari ini dengan waktu sebelum atau sama dengan sekarang (WIB)', () => {
+    const res = validateIncidentDateTime('2026-12-23', '14:30', fixedNow);
+    assert.equal(res.valid, true);
+    assert.equal(res.normalizedTime, '14:30 WIB');
+  });
+
+  it('menolak tanggal kejadian di masa depan', () => {
+    const res = validateIncidentDateTime('2026-12-24', '09:00', fixedNow);
+    assert.equal(res.valid, false);
+    assert.equal(res.field, 'incidentDate');
+  });
+
+  it('menolak waktu kejadian di masa depan pada tanggal hari ini (WIB)', () => {
+    const res = validateIncidentDateTime('2026-12-23', '14:31', fixedNow);
+    assert.equal(res.valid, false);
+    assert.equal(res.field, 'incidentTime');
+  });
+
+  it('menolak tanggal kalender tidak valid dan jam di luar 00:00-23:59', () => {
+    const badDate = validateIncidentDateTime('2026-02-30', '', fixedNow);
+    assert.equal(badDate.valid, false);
+    assert.equal(badDate.field, 'incidentDate');
+
+    const badTime = validateIncidentDateTime('2026-12-22', '25:99', fixedNow);
+    assert.equal(badTime.valid, false);
+    assert.equal(badTime.field, 'incidentTime');
   });
 });

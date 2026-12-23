@@ -17,6 +17,7 @@ import {
   Link as LinkIcon,
   Plus,
 } from 'lucide-react';
+import { getJakartaDateTimeParts, validateIncidentDateTime } from '@/lib/utils';
 
 function AjukanAspirasiForm() {
   const router = useRouter();
@@ -33,6 +34,7 @@ function AjukanAspirasiForm() {
     title?: string;
     description?: string;
     incidentDate?: string;
+    incidentTime?: string;
   }>({});
   const errorRef = React.useRef<HTMLDivElement>(null);
 
@@ -57,12 +59,16 @@ function AjukanAspirasiForm() {
   // Step 2: Detail Kejadian & Bukti
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [incidentDate, setIncidentDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [incidentTime, setIncidentTime] = useState('10:00 WIB');
+  const [incidentDate, setIncidentDate] = useState(() => getJakartaDateTimeParts().date);
+  const [incidentTime, setIncidentTime] = useState('');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [driveLink, setDriveLink] = useState('');
   const [isAgreed, setIsAgreed] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+
+  const nowWib = getJakartaDateTimeParts();
+  const maxIncidentDate = nowWib.date;
+  const maxIncidentTime = incidentDate === maxIncidentDate ? nowWib.time : undefined;
 
   const handleChoiceKey = (e: React.KeyboardEvent, select: () => void) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -182,7 +188,12 @@ function AjukanAspirasiForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const errors: { title?: string; description?: string; incidentDate?: string } = {};
+    const errors: {
+      title?: string;
+      description?: string;
+      incidentDate?: string;
+      incidentTime?: string;
+    } = {};
 
     if (!title.trim()) {
       errors.title = 'Silakan diisi terlebih dahulu';
@@ -198,11 +209,20 @@ function AjukanAspirasiForm() {
 
     if (!incidentDate) {
       errors.incidentDate = 'Silakan diisi terlebih dahulu';
+    } else {
+      const dateTimeCheck = validateIncidentDateTime(incidentDate, incidentTime);
+      if (!dateTimeCheck.valid && dateTimeCheck.field && dateTimeCheck.error) {
+        errors[dateTimeCheck.field] = dateTimeCheck.error;
+      }
     }
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setError('Mohon lengkapi seluruh kolom wajib yang masih kosong (ditandai garis tebal dan pesan di bawah kolom).');
+      setError(
+        errors.incidentDate ||
+          errors.incidentTime ||
+          'Mohon lengkapi seluruh kolom wajib yang masih kosong (ditandai garis tebal dan pesan di bawah kolom).'
+      );
       setTimeout(() => {
         errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 50);
@@ -590,13 +610,18 @@ function AjukanAspirasiForm() {
                     id="asp-incident-date"
                     type="date"
                     value={incidentDate}
+                    max={maxIncidentDate}
                     aria-invalid={!!fieldErrors.incidentDate}
                     aria-describedby={fieldErrors.incidentDate ? 'asp-date-error' : undefined}
                     onChange={(e) => {
-                      setIncidentDate(e.target.value);
-                      if (fieldErrors.incidentDate) {
-                        setFieldErrors((prev) => ({ ...prev, incidentDate: undefined }));
-                      }
+                      const nextDate = e.target.value;
+                      setIncidentDate(nextDate);
+                      const check = nextDate ? validateIncidentDateTime(nextDate, incidentTime) : null;
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        incidentDate: check && !check.valid && check.field === 'incidentDate' ? check.error : undefined,
+                        incidentTime: check && !check.valid && check.field === 'incidentTime' ? check.error : undefined,
+                      }));
                     }}
                     className={`w-full pl-9 pr-3 py-2.5 rounded-lg border text-xs font-medium text-zinc-900 focus:outline-none transition-colors ${
                       fieldErrors.incidentDate
@@ -615,19 +640,39 @@ function AjukanAspirasiForm() {
 
               <div>
                 <label htmlFor="asp-incident-time" className="block text-xs font-semibold text-zinc-900 mb-1.5">
-                  Waktu kejadian <span className="text-zinc-600 font-normal">(opsional)</span>
+                  Waktu kejadian <span className="text-zinc-600 font-normal">(opsional, WIB)</span>
                 </label>
                 <div className="relative">
                   <Clock size={15} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                   <input
                     id="asp-incident-time"
-                    type="text"
+                    type="time"
                     value={incidentTime}
-                    onChange={(e) => setIncidentTime(e.target.value)}
-                    placeholder="Contoh: 13:30 WIB atau Siang Hari"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-zinc-300 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30 transition-colors"
+                    max={maxIncidentTime}
+                    aria-invalid={!!fieldErrors.incidentTime}
+                    aria-describedby={fieldErrors.incidentTime ? 'asp-time-error' : undefined}
+                    onChange={(e) => {
+                      const nextTime = e.target.value;
+                      setIncidentTime(nextTime);
+                      const check = incidentDate ? validateIncidentDateTime(incidentDate, nextTime) : null;
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        incidentTime: check && !check.valid && check.field === 'incidentTime' ? check.error : undefined,
+                      }));
+                    }}
+                    className={`w-full pl-9 pr-3 py-2.5 rounded-lg border text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none transition-colors ${
+                      fieldErrors.incidentTime
+                        ? 'border-red-500 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                        : 'border-zinc-300 focus:border-[#004A6B] focus:ring-1 focus:ring-[#004A6B]/30'
+                    }`}
                   />
                 </div>
+                {fieldErrors.incidentTime && (
+                  <p id="asp-time-error" className="mt-1.5 text-xs text-red-700 flex items-center gap-1 font-semibold">
+                    <AlertCircle size={13} strokeWidth={1.5} className="shrink-0 text-red-600" />
+                    <span>{fieldErrors.incidentTime}</span>
+                  </p>
+                )}
               </div>
             </div>
           </div>

@@ -98,3 +98,118 @@ export function validatePasswordRules(password: string): PasswordValidationResul
     error,
   };
 }
+
+export interface JakartaDateTimeParts {
+  date: string; // YYYY-MM-DD in Asia/Jakarta (WIB)
+  time: string; // HH:MM (24h) in Asia/Jakarta (WIB)
+  minutesOfDay: number;
+}
+
+export function getJakartaDateTimeParts(now: Date = new Date()): JakartaDateTimeParts {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+
+  const get = (type: string) => parts.find((p) => p.type === type)?.value || '00';
+  const year = get('year');
+  const month = get('month');
+  const day = get('day');
+  const hourNum = Number(get('hour')) % 24;
+  const minuteNum = Number(get('minute'));
+  const hour = String(hourNum).padStart(2, '0');
+  const minute = String(minuteNum).padStart(2, '0');
+
+  return {
+    date: `${year}-${month}-${day}`,
+    time: `${hour}:${minute}`,
+    minutesOfDay: hourNum * 60 + minuteNum,
+  };
+}
+
+export interface IncidentDateTimeValidationResult {
+  valid: boolean;
+  field?: 'incidentDate' | 'incidentTime';
+  error?: string;
+  parsedDate?: Date;
+  normalizedTime?: string;
+}
+
+export function validateIncidentDateTime(
+  dateStr: string,
+  timeStr?: string | null,
+  now: Date = new Date()
+): IncidentDateTimeValidationResult {
+  const trimmedDate = (dateStr || '').trim();
+  const matchDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmedDate);
+  if (!matchDate) {
+    return {
+      valid: false,
+      field: 'incidentDate',
+      error: 'Format tanggal kejadian tidak valid.',
+    };
+  }
+
+  const year = Number(matchDate[1]);
+  const month = Number(matchDate[2]);
+  const day = Number(matchDate[3]);
+  const checkUtc = new Date(Date.UTC(year, month - 1, day));
+  if (
+    checkUtc.getUTCFullYear() !== year ||
+    checkUtc.getUTCMonth() !== month - 1 ||
+    checkUtc.getUTCDate() !== day
+  ) {
+    return {
+      valid: false,
+      field: 'incidentDate',
+      error: 'Tanggal kejadian tidak valid.',
+    };
+  }
+
+  const nowWib = getJakartaDateTimeParts(now);
+  if (trimmedDate > nowWib.date) {
+    return {
+      valid: false,
+      field: 'incidentDate',
+      error: 'Tanggal kejadian tidak boleh di masa depan.',
+    };
+  }
+
+  const trimmedTime = (timeStr || '').trim();
+  let normalizedTime = '';
+  if (trimmedTime) {
+    const matchTime = /^(\d{1,2})[:.](\d{2})(?:\s*WIB)?$/i.exec(trimmedTime);
+    if (matchTime) {
+      const hour = Number(matchTime[1]);
+      const minute = Number(matchTime[2]);
+      if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+        return {
+          valid: false,
+          field: 'incidentTime',
+          error: 'Format waktu kejadian tidak valid (gunakan 00:00 - 23:59).',
+        };
+      }
+      if (trimmedDate === nowWib.date && hour * 60 + minute > nowWib.minutesOfDay) {
+        return {
+          valid: false,
+          field: 'incidentTime',
+          error: 'Waktu kejadian tidak boleh di masa depan untuk tanggal hari ini.',
+        };
+      }
+      normalizedTime = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} WIB`;
+    } else {
+      normalizedTime = trimmedTime;
+    }
+  }
+
+  return {
+    valid: true,
+    parsedDate: new Date(`${trimmedDate}T00:00:00+07:00`),
+    normalizedTime,
+  };
+}
