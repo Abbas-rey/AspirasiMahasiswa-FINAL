@@ -7,6 +7,7 @@ import {
   formatDate,
   formatDateTime,
   validateIncidentDateTime,
+  canMahasiswaDeleteAspiration,
 } from '../../src/lib/utils.ts';
 
 describe('Utils Module — Tiket & Password Default', () => {
@@ -120,5 +121,98 @@ describe('Utils Module — Validasi Tanggal & Waktu Kejadian (Anti Masa Depan)',
     const badTime = validateIncidentDateTime('2026-12-22', '25:99', fixedNow);
     assert.equal(badTime.valid, false);
     assert.equal(badTime.field, 'incidentTime');
+  });
+});
+
+describe('Utils Module — Aturan Hapus Aspirasi Mahasiswa', () => {
+  it('mengizinkan hapus saat aspirasi masih DITERIMA murni dan belum disentuh akademisi', () => {
+    assert.equal(
+      canMahasiswaDeleteAspiration({
+        current_status: 'DITERIMA',
+        resolution_drive_link: null,
+        responses: [],
+        dispositions: [],
+        attachments: [{ kind: 'SUBMISSION' }],
+        status_logs: [{ status: 'DITERIMA', updated_by_name: 'Sistem ASMA' }],
+      }),
+      true
+    );
+  });
+
+  it('menolak hapus saat status sudah DIALIHKAN, DIPROSES, DITINDAKLANJUTI, SELESAI, atau DITOLAK', () => {
+    for (const status of ['DIALIHKAN', 'DIPROSES', 'DITINDAKLANJUTI', 'SELESAI', 'DITOLAK']) {
+      assert.equal(
+        canMahasiswaDeleteAspiration({
+          current_status: status,
+          responses: [],
+          dispositions: [],
+          attachments: [],
+          status_logs: [{ status: 'DITERIMA', updated_by_name: 'Sistem ASMA' }],
+        }),
+        false,
+        `Status ${status} seharusnya tidak boleh dihapus mahasiswa`
+      );
+    }
+  });
+
+  it('menolak hapus meski status masih DITERIMA jika sudah ada tanggapan, disposisi, bukti penyelesaian, atau log akademisi', () => {
+    assert.equal(
+      canMahasiswaDeleteAspiration({
+        current_status: 'DITERIMA',
+        responses: [{ id: 'resp-1' }],
+        dispositions: [],
+        attachments: [],
+        status_logs: [{ status: 'DITERIMA', updated_by_name: 'Sistem ASMA' }],
+      }),
+      false
+    );
+
+    assert.equal(
+      canMahasiswaDeleteAspiration({
+        current_status: 'DITERIMA',
+        responses: [],
+        dispositions: [{ id: 'disp-1' }],
+        attachments: [],
+        status_logs: [{ status: 'DITERIMA', updated_by_name: 'Sistem ASMA' }],
+      }),
+      false
+    );
+
+    assert.equal(
+      canMahasiswaDeleteAspiration({
+        current_status: 'DITERIMA',
+        responses: [],
+        dispositions: [],
+        attachments: [{ kind: 'RESOLUTION' }],
+        status_logs: [{ status: 'DITERIMA', updated_by_name: 'Sistem ASMA' }],
+      }),
+      false
+    );
+
+    assert.equal(
+      canMahasiswaDeleteAspiration({
+        current_status: 'DITERIMA',
+        resolution_drive_link: 'https://drive.google.com/file/d/abc',
+        responses: [],
+        dispositions: [],
+        attachments: [],
+        status_logs: [{ status: 'DITERIMA', updated_by_name: 'Sistem ASMA' }],
+      }),
+      false
+    );
+
+    assert.equal(
+      canMahasiswaDeleteAspiration({
+        current_status: 'DITERIMA',
+        responses: [],
+        dispositions: [],
+        attachments: [],
+        status_logs: [
+          { status: 'DITERIMA', updated_by_name: 'Sistem ASMA' },
+          { status: 'DITERIMA', updated_by_name: 'Dr. Husni Teja Sukmana' },
+        ],
+      }),
+      false
+    );
   });
 });

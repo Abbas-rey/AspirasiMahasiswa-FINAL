@@ -78,7 +78,7 @@ export default function PrivacyPolicyPage() {
               <h2 className="text-base font-semibold text-zinc-950">4. Hak Akses, Penyimpanan &amp; Penghapusan</h2>
             </div>
             <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
-              Mahasiswa dapat memantau dan menghapus aspirasi miliknya langsung melalui Dashboard Mahasiswa beserta pembersihan berkas lampiran terkait di server. Akses peninjauan oleh Akademisi dibatasi secara ketat berdasarkan ranah wewenang masing-masing (Jurusan, Fakultas, atau Universitas).
+              Mahasiswa dapat memantau aspirasi miliknya melalui Dashboard Mahasiswa dan menghapus aspirasi yang belum diproses oleh pihak akademisi beserta pembersihan berkas lampiran terkait di server. Akses peninjauan oleh Akademisi dibatasi secara ketat berdasarkan ranah wewenang masing-masing (Jurusan, Fakultas, atau Universitas).
             </p>
           </section>
 

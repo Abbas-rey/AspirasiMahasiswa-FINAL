@@ -16,6 +16,7 @@ import {
   KeyRound,
   Link as LinkIcon,
   Trash2,
+  Lock,
   AlertCircle,
   CheckCircle2,
   RefreshCw,
@@ -24,7 +25,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { Timeline } from '@/components/Timeline';
 import { FirstLoginPasswordModal } from '@/components/FirstLoginPasswordModal';
 import { TARGET_LEVEL_LABELS } from '@/lib/constants';
-import { formatDate } from '@/lib/utils';
+import { formatDate, canMahasiswaDeleteAspiration } from '@/lib/utils';
 
 export default function MahasiswaDashboard() {
   const [user, setUser] = useState<any | null>(null);
@@ -59,7 +60,11 @@ export default function MahasiswaDashboard() {
       }
       if (aspRes.ok) {
         const aData = await aspRes.json();
-        setAspirations(aData.aspirations || []);
+        const nextList = aData.aspirations || [];
+        setAspirations(nextList);
+        setSelectedAspiration((prev: any | null) =>
+          prev ? nextList.find((a: any) => a.ticket_code === prev.ticket_code) || null : null
+        );
       } else {
         const eData = await aspRes.json().catch(() => null);
         setFetchError(eData?.error || 'Gagal memuat daftar aspirasi dari server.');
@@ -81,6 +86,9 @@ export default function MahasiswaDashboard() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 409) {
+          fetchData();
+        }
         throw new Error(data.error || 'Gagal menghapus aspirasi.');
       }
 
@@ -270,6 +278,7 @@ export default function MahasiswaDashboard() {
             <div className="space-y-3">
               {filteredAspirations.map((asp) => {
                 const targetMeta = TARGET_LEVEL_LABELS[asp.target_level as keyof typeof TARGET_LEVEL_LABELS];
+                const canDelete = canMahasiswaDeleteAspiration(asp);
 
                 return (
                   <div
@@ -320,17 +329,21 @@ export default function MahasiswaDashboard() {
                         <span>{formatDate(asp.created_at)}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setAspirationToDelete(asp);
-                          }}
-                          title="Hapus aspirasi ini"
-                          className="p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                        >
-                          <Trash2 size={13} strokeWidth={1.5} />
-                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteError(null);
+                              setAspirationToDelete(asp);
+                            }}
+                            title="Hapus aspirasi ini"
+                            aria-label={`Hapus aspirasi ${asp.ticket_code}`}
+                            className="p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 size={13} strokeWidth={1.5} />
+                          </button>
+                        )}
                         <span className="text-[#004A6B] font-medium inline-flex items-center gap-1">
                           <span>Detail</span>
                           <ChevronRight size={13} strokeWidth={1.5} />
@@ -577,19 +590,29 @@ export default function MahasiswaDashboard() {
             </div>
 
             {/* Modal Actions: Hapus & Tutup */}
-            <div className="pt-4 mt-6 border-t border-zinc-200 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setAspirationToDelete(selectedAspiration)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-red-700 hover:bg-red-50 border border-red-200 text-xs font-medium transition-colors cursor-pointer"
-              >
-                <Trash2 size={13} strokeWidth={1.5} />
-                <span>Hapus aspirasi ini</span>
-              </button>
+            <div className="pt-4 mt-6 border-t border-zinc-200 flex items-center justify-between gap-3">
+              {canMahasiswaDeleteAspiration(selectedAspiration) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setAspirationToDelete(selectedAspiration);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-red-700 hover:bg-red-50 border border-red-200 text-xs font-medium transition-colors cursor-pointer"
+                >
+                  <Trash2 size={13} strokeWidth={1.5} />
+                  <span>Hapus aspirasi ini</span>
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500">
+                  <Lock size={13} strokeWidth={1.5} className="shrink-0 text-zinc-400" />
+                  <span>Tidak dapat dihapus karena sedang atau sudah diproses akademisi</span>
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedAspiration(null)}
-                className="px-4 py-2 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-700 text-xs font-medium transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-700 text-xs font-medium transition-colors cursor-pointer shrink-0"
               >
                 Tutup
               </button>

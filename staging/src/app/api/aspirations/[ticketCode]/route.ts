@@ -4,6 +4,10 @@ import prisma from '@/lib/prisma';
 import { AspirationStatus } from '@prisma/client';
 import { sanitizeText } from '@/lib/security';
 import {
+  canMahasiswaDeleteAspiration,
+  INITIAL_SYSTEM_STATUS_ACTOR,
+} from '@/lib/utils';
+import {
   validateAndStoreFiles,
   deleteStoredFile,
   normalizeExternalUrl,
@@ -328,7 +332,12 @@ export async function DELETE(
 
     const aspiration = await prisma.aspiration.findUnique({
       where: { ticket_code: cleanTicketCode },
-      include: { attachments: true },
+      include: {
+        attachments: true,
+        responses: { select: { id: true } },
+        dispositions: { select: { id: true } },
+        status_logs: { select: { status: true, updated_by_name: true } },
+      },
     });
 
     if (!aspiration) {
@@ -352,15 +361,59 @@ export async function DELETE(
       );
     }
 
+    if (session.role === 'MAHASISWA') {
+      if (!canMahasiswaDeleteAspiration(aspiration)) {
+        return NextResponse.json(
+          {
+            error:
+              'Aspirasi tidak dapat dihapus karena sedang atau sudah diproses oleh pihak akademisi.',
+          },
+          { status: 409 }
+        );
+      }
+
+      // Atomic conditional delete in DB first to prevent TOCTOU race condition with Akademisi updates
+      const deleted = await prisma.aspiration.deleteMany({
+        where: {
+          id: aspiration.id,
+          user_id: session.id,
+          current_status: 'DITERIMA',
+          OR: [{ resolution_drive_link: null }, { resolution_drive_link: '' }],
+          responses: { none: {} },
+          dispositions: { none: {} },
+          attachments: { none: { kind: 'RESOLUTION' } },
+          status_logs: {
+            none: {
+              OR: [
+                { status: { not: 'DITERIMA' } },
+                { updated_by_name: { not: INITIAL_SYSTEM_STATUS_ACTOR } },
+              ],
+            },
+          },
+        },
+      });
+
+      if (deleted.count === 0) {
+        return NextResponse.json(
+          {
+            error:
+              'Aspirasi tidak dapat dihapus karena sedang atau sudah diproses oleh pihak akademisi.',
+          },
+          { status: 409 }
+        );
+      }
+    } else {
+      await prisma.aspiration.delete({
+        where: { id: aspiration.id },
+      });
+    }
+
+    // Delete stored attachment files only after the database record is deleted
     if (aspiration.attachments && aspiration.attachments.length > 0) {
       for (const att of aspiration.attachments) {
         await deleteStoredFile(att.file_path);
       }
     }
-
-    await prisma.aspiration.delete({
-      where: { id: aspiration.id },
-    });
 
     return NextResponse.json({
       success: true,
