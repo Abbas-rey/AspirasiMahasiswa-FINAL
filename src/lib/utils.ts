@@ -213,3 +213,42 @@ export function validateIncidentDateTime(
     normalizedTime,
   };
 }
+
+export const INITIAL_SYSTEM_STATUS_ACTOR = 'Sistem ASMA';
+
+export interface AspirationDeletionCheckInput {
+  current_status: string;
+  resolution_drive_link?: string | null;
+  responses?: Array<unknown> | null;
+  dispositions?: Array<unknown> | null;
+  attachments?: Array<{ kind?: string | null }> | null;
+  status_logs?: Array<{ status?: string | null; updated_by_name?: string | null }> | null;
+}
+
+/**
+ * Mahasiswa hanya boleh menghapus aspirasi yang benar-benar belum diproses sama sekali
+ * (masih berstatus DITERIMA dan belum ada tanggapan, disposisi, bukti penyelesaian,
+ * maupun log status dari akademisi/admin).
+ */
+export function canMahasiswaDeleteAspiration(
+  aspiration: AspirationDeletionCheckInput | null | undefined
+): boolean {
+  if (!aspiration) return false;
+  if (aspiration.current_status !== 'DITERIMA') return false;
+  if (aspiration.resolution_drive_link && aspiration.resolution_drive_link.trim().length > 0) {
+    return false;
+  }
+  if ((aspiration.responses?.length ?? 0) > 0) return false;
+  if ((aspiration.dispositions?.length ?? 0) > 0) return false;
+  if (aspiration.attachments?.some((att) => att.kind === 'RESOLUTION')) return false;
+  if (
+    aspiration.status_logs?.some(
+      (log) =>
+        log.status !== 'DITERIMA' ||
+        (log.updated_by_name ?? '').trim() !== INITIAL_SYSTEM_STATUS_ACTOR
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
