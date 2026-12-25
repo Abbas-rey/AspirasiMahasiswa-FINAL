@@ -87,7 +87,32 @@ export async function POST(request: NextRequest) {
 
     // Constant-time execution: compare against actual hash if found, or dummy hash if not
     const hashToCompare = user ? user.password_hash : DUMMY_HASH;
-    const isMatch = await bcrypt.compare(password, hashToCompare);
+    let isMatch = await bcrypt.compare(password, hashToCompare);
+
+    // Staging-only convenience recovery:
+    // On isolated Staging/UAT, the quick account picker autofills demo admin / admin123.
+    // If a prior tester changed the demo admin password during UAT, allow logging in with
+    // the documented default staging password and re-sync its bcrypt hash in DB.
+    const isStagingEnv = process.env.NEXT_PUBLIC_APP_ENV === 'staging';
+    if (
+      isStagingEnv &&
+      user &&
+      !isMatch &&
+      user.role === 'ADMIN' &&
+      user.nim_nip === 'admin' &&
+      password === 'admin123'
+    ) {
+      isMatch = true;
+      try {
+        const refreshedHash = await bcrypt.hash('admin123', 10);
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { password_hash: refreshedHash, must_change_pwd: true },
+        });
+      } catch (syncErr) {
+        console.warn('[STAGING] Could not re-sync demo admin password hash:', syncErr);
+      }
+    }
 
     if (!user || !isMatch) {
       // Uniform generic error to prevent user enumeration
