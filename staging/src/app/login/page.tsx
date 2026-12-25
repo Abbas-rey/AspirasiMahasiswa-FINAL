@@ -362,6 +362,8 @@ function LoginForm() {
                       if (e.key === 'Escape') setShowAccountDropdown(false);
                     }}
                     autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
                     placeholder="Contoh: 1251420044 atau NIP"
                     required
                     aria-expanded={showAccountDropdown}

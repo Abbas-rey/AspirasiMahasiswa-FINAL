@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       user = await prisma.user.findFirst({
         where: {
           OR: [
-            { nim_nip: trimmedIdentifier },
+            { nim_nip: { equals: trimmedIdentifier, mode: 'insensitive' } },
             { email: trimmedIdentifier.toLowerCase() },
           ],
         },
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
       user = await prisma.user.findFirst({
         where: {
           OR: [
-            { nim_nip: trimmedIdentifier },
+            { nim_nip: { equals: trimmedIdentifier, mode: 'insensitive' } },
             { email: trimmedIdentifier.toLowerCase() },
           ],
         },
