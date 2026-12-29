@@ -22,7 +22,6 @@ import { Footer } from '@/components/Footer';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Timeline } from '@/components/Timeline';
 import { LiveStats } from '@/components/LiveStats';
-import { HeroLoginGuide } from '@/components/HeroLoginGuide';
 import { Reveal } from '@/components/Reveal';
 import { TARGET_LEVEL_LABELS } from '@/lib/constants';
 
@@ -114,9 +113,9 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-paper text-zinc-900 flex flex-col">
       {/* 1. HERO SECTION */}
-      <section id="beranda" className="min-h-[calc(100vh-5rem)] py-12 md:py-16 lg:pt-20 border-b border-zinc-100 scroll-mt-8">
+      <section id="beranda" className="min-h-[calc(100vh-5rem)] flex items-center py-12 md:py-16 border-b border-zinc-100 scroll-mt-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Column: Headline, Description, Quick Action Box, and Stats */}
             <div className="lg:col-span-6 space-y-7">
               <div className="space-y-4">
@@ -176,8 +175,6 @@ export default function LandingPage() {
                   </Link>
                   <span className="text-zinc-500">Tersedia mode transparan dan anonim</span>
                 </div>
-
-                <HeroLoginGuide />
               </div>
 
               {/* Statistik live dari database */}
@@ -185,7 +182,7 @@ export default function LandingPage() {
             </div>
 
             {/* Right Column: Preserved Hero Isometric Wireframe & Layered Ticket Preview */}
-            <div className="lg:col-span-6 relative flex items-center justify-center py-4 lg:mt-6">
+            <div className="lg:col-span-6 relative flex items-center justify-center py-4">
               <div className="relative w-full max-w-[480px] h-[440px] sm:h-[460px] select-none overflow-hidden sm:overflow-visible">
                 {/* SVG Isometric Background Line-art / Device Shell */}
                 <svg
