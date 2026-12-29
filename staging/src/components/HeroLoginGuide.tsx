@@ -25,7 +25,8 @@ export function HeroLoginGuide() {
               <code className="font-mono text-[11px] font-semibold text-[#004A6B] bg-white px-1.5 py-0.5 rounded border border-[#BFD8E3]">
                 Uin&lt;NIM/NIP&gt;
               </code>
-              <span className="text-[#004A6B] font-medium">· Lihat contoh</span>
+              <span className="text-[#004A6B] font-medium group-open:hidden">· Lihat contoh</span>
+              <span className="text-[#004A6B] font-medium hidden group-open:inline">· Sembunyikan</span>
             </p>
           </div>
         </div>
