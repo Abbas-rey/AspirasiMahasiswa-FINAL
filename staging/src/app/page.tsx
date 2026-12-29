@@ -22,6 +22,7 @@ import { Footer } from '@/components/Footer';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Timeline } from '@/components/Timeline';
 import { LiveStats } from '@/components/LiveStats';
+import { HeroLoginGuide } from '@/components/HeroLoginGuide';
 import { Reveal } from '@/components/Reveal';
 import { TARGET_LEVEL_LABELS } from '@/lib/constants';
 
@@ -175,6 +176,8 @@ export default function LandingPage() {
                   </Link>
                   <span className="text-zinc-500">Tersedia mode transparan dan anonim</span>
                 </div>
+
+                <HeroLoginGuide />
               </div>
 
               {/* Statistik live dari database */}
