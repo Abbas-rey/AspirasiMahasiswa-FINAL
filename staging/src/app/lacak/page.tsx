@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -27,30 +27,45 @@ function LacakStatusContent() {
   const [loading, setLoading] = useState(false);
   const [aspiration, setAspiration] = useState<any | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (initialCode) {
       searchTicket(initialCode);
     }
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [initialCode]);
 
   const searchTicket = async (code: string) => {
-    if (!code.trim()) return;
+    const trimmed = code.trim().toUpperCase();
+    if (!trimmed) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setLoading(true);
     setError(null);
     setAspiration(null);
 
     try {
-      const res = await fetch(`/api/aspirations/track/${encodeURIComponent(code.trim().toUpperCase())}`);
+      const res = await fetch(`/api/aspirations/track/${encodeURIComponent(trimmed)}`, {
+        signal: controller.signal,
+      });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'Tiket aspirasi tidak ditemukan.');
       }
       setAspiration(data.aspiration);
     } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       setError(err.message || 'Gagal mencari kode tiket.');
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) {
+        setLoading(false);
+      }
     }
   };
 
@@ -246,6 +261,8 @@ function LacakStatusContent() {
                                   <img
                                     src={att.file_path}
                                     alt={att.file_name}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="w-full h-full object-cover"
                                   />
                                 </div>

@@ -1,6 +1,4 @@
-'use client';
-
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import {
   Send,
@@ -15,44 +13,14 @@ import {
   Wrench,
   HelpCircle,
   ChevronRight,
-  AlertCircle,
   Check,
 } from 'lucide-react';
 import { Footer } from '@/components/Footer';
-import { StatusBadge } from '@/components/StatusBadge';
-import { Timeline } from '@/components/Timeline';
 import { LiveStats } from '@/components/LiveStats';
+import { HeroTicketTracker } from '@/components/HeroTicketTracker';
 import { Reveal } from '@/components/Reveal';
-import { TARGET_LEVEL_LABELS } from '@/lib/constants';
 
 export default function LandingPage() {
-  const [trackCode, setTrackCode] = useState('');
-  const [trackingLoading, setTrackingLoading] = useState(false);
-  const [trackResult, setTrackResult] = useState<any | null>(null);
-  const [trackError, setTrackError] = useState<string | null>(null);
-
-  const handleTrackSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!trackCode.trim()) return;
-
-    setTrackingLoading(true);
-    setTrackError(null);
-    setTrackResult(null);
-
-    try {
-      const res = await fetch(`/api/aspirations/track/${encodeURIComponent(trackCode.trim().toUpperCase())}`);
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Tiket aspirasi tidak ditemukan');
-      }
-      setTrackResult(data.aspiration);
-    } catch (err: any) {
-      setTrackError(err.message || 'Gagal mencari kode tiket aspirasi');
-    } finally {
-      setTrackingLoading(false);
-    }
-  };
-
   const categories = [
     {
       id: 'akademik',
@@ -134,48 +102,7 @@ export default function LandingPage() {
               </div>
 
               {/* Action Box: Direct Ticket Tracker & Primary CTA */}
-              <div className="space-y-3">
-                <form
-                  onSubmit={handleTrackSubmit}
-                  className="p-2 bg-white border border-zinc-300 rounded-2xl shadow-sm flex flex-col sm:flex-row items-center gap-2 max-w-lg focus-within:border-[#004A6B] focus-within:ring-2 focus-within:ring-[#004A6B]/20 transition-colors"
-                >
-                  <div className="relative flex-1 w-full">
-                    <label htmlFor="hero-track-code" className="sr-only">
-                      Kode tiket aspirasi
-                    </label>
-                    <Search size={16} strokeWidth={1.5} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-                    <input
-                      id="hero-track-code"
-                      name="ticketCode"
-                      type="text"
-                      value={trackCode}
-                      onChange={(e) => setTrackCode(e.target.value)}
-                      placeholder="Contoh: ASP-2026-004812"
-                      aria-label="Masukkan kode tiket aspirasi"
-                      title="Masukkan kode tiket aspirasi"
-                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm font-mono font-medium uppercase tracking-wide text-zinc-900 placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-400 focus:outline-none rounded-lg"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={trackingLoading || !trackCode.trim()}
-                    className="w-full sm:w-auto px-5 py-2 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white font-semibold text-xs sm:text-sm transition-colors disabled:opacity-50 shrink-0"
-                  >
-                    {trackingLoading ? 'Mencari' : 'Lacak status'}
-                  </button>
-                </form>
-
-                <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
-                  <Link
-                    href="/ajukan"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#F0F7FA] hover:bg-[#E0EFF5] text-[#004A6B] border border-[#BFD8E3] font-semibold transition-colors"
-                  >
-                    <Send size={14} strokeWidth={1.5} />
-                    <span>Ajukan aspirasi baru</span>
-                  </Link>
-                  <span className="text-zinc-500">Tersedia mode transparan dan anonim</span>
-                </div>
-              </div>
+              <HeroTicketTracker />
 
               {/* Statistik live dari database */}
               <LiveStats />
@@ -268,59 +195,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Real-time Tracking Result preview (if user searched in hero) */}
-      {trackError && (
-        <section className="py-6 bg-red-50 border-b border-red-200">
-          <div className="max-w-4xl mx-auto px-4 flex items-center gap-3 text-red-900 text-xs sm:text-sm">
-            <AlertCircle size={18} strokeWidth={1.5} className="shrink-0 text-red-600" />
-            <span>{trackError}</span>
-          </div>
-        </section>
-      )}
-
-      {trackResult && (
-        <section className="py-10 bg-zinc-50 border-b border-zinc-200">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-zinc-100">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-mono text-xs font-semibold text-zinc-700 bg-zinc-100 px-2.5 py-0.5 rounded-md">
-                      {trackResult.ticket_code}
-                    </span>
-                    <span className="text-xs text-zinc-500 font-medium">
-                      {TARGET_LEVEL_LABELS[trackResult.target_level as keyof typeof TARGET_LEVEL_LABELS]?.label}
-                    </span>
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-semibold text-zinc-900 break-words [overflow-wrap:anywhere]">
-                    {trackResult.title}
-                  </h3>
-                </div>
-                <StatusBadge status={trackResult.current_status} size="md" />
-              </div>
-
-              <p className="text-xs sm:text-sm text-zinc-700 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-                {trackResult.description}
-              </p>
-
-              <div className="pt-4 border-t border-zinc-100">
-                <h4 className="text-xs font-semibold text-zinc-700 mb-4">
-                  Perjalanan tindak lanjut tiket
-                </h4>
-                <Timeline
-                  logs={trackResult.status_logs}
-                  responses={trackResult.responses}
-                  dispositions={trackResult.dispositions || []}
-                  currentStatus={trackResult.current_status}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* 2. SECTION CARA KERJA */}
-      <section id="cara-kerja" className="py-20 border-b border-zinc-100 scroll-mt-8">
+      <section id="cara-kerja" className="cv-section py-20 border-b border-zinc-100 scroll-mt-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="max-w-xl mb-12">
             <span className="text-xs font-mono font-medium text-[#004A6B]">
@@ -353,7 +229,7 @@ export default function LandingPage() {
       </section>
 
       {/* 3. SECTION KATEGORI */}
-      <section id="kategori" className="py-20 bg-zinc-50/70 border-b border-zinc-100 scroll-mt-8">
+      <section id="kategori" className="cv-section py-20 bg-zinc-50/70 border-b border-zinc-100 scroll-mt-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="max-w-xl mb-12">
             <span className="text-xs font-mono font-medium text-[#004A6B]">
@@ -402,7 +278,7 @@ export default function LandingPage() {
       </section>
 
       {/* 4. SECTION EDUKASI PRIVASI */}
-      <section className="py-20 border-b border-zinc-100">
+      <section className="cv-section py-20 border-b border-zinc-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs font-mono font-medium text-[#004A6B]">
@@ -499,7 +375,7 @@ export default function LandingPage() {
       </section>
 
       {/* 5. PITA CTA PENUTUP */}
-      <section className="relative bg-gradient-to-br from-[#000000] via-[#004A6B] to-[#00638E] text-white overflow-hidden">
+      <section className="cv-section relative bg-gradient-to-br from-[#000000] via-[#004A6B] to-[#00638E] text-white overflow-hidden">
         <div aria-hidden className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#8CB9CC]/15 blur-3xl" />
         <span
           aria-hidden

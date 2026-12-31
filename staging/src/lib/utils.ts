@@ -19,27 +19,41 @@ export function getDefaultPassword(nimNip: string): string {
   return `Uin${nimNip.trim()}`;
 }
 
+const DATE_FORMATTER = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+const DATE_TIME_FORMATTER = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
+});
+
+const JAKARTA_PARTS_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
 export function formatDate(date: string | Date | null | undefined): string {
   if (!date) return '-';
   const d = new Date(date);
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(d);
+  return DATE_FORMATTER.format(d);
 }
 
 export function formatDateTime(date: string | Date | null | undefined): string {
   if (!date) return '-';
   const d = new Date(date);
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Jakarta',
-  }).format(d) + ' WIB';
+  return DATE_TIME_FORMATTER.format(d) + ' WIB';
 }
 
 export interface PasswordValidationResult {
@@ -106,15 +120,7 @@ export interface JakartaDateTimeParts {
 }
 
 export function getJakartaDateTimeParts(now: Date = new Date()): JakartaDateTimeParts {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(now);
+  const parts = JAKARTA_PARTS_FORMATTER.formatToParts(now);
 
   const get = (type: string) => parts.find((p) => p.type === type)?.value || '00';
   const year = get('year');

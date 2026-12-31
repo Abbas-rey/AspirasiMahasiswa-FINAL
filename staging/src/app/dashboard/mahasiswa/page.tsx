@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useDeferredValue, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Send,
@@ -26,14 +26,19 @@ import { Timeline } from '@/components/Timeline';
 import { FirstLoginPasswordModal } from '@/components/FirstLoginPasswordModal';
 import { TARGET_LEVEL_LABELS } from '@/lib/constants';
 import { formatDate, canMahasiswaDeleteAspiration } from '@/lib/utils';
+import { fetchAuthMe } from '@/lib/client-auth';
 
 export default function MahasiswaDashboard() {
   const [user, setUser] = useState<any | null>(null);
   const [aspirations, setAspirations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
   const [selectedStatus, setSelectedStatus] = useState('ALL');
   const [selectedAspiration, setSelectedAspiration] = useState<any | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const detailCacheRef = useRef<Map<string, any>>(new Map());
+  const detailAbortRef = useRef<AbortController | null>(null);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [aspirationToDelete, setAspirationToDelete] = useState<any | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -43,20 +48,23 @@ export default function MahasiswaDashboard() {
 
   useEffect(() => {
     fetchData();
+    return () => {
+      detailAbortRef.current?.abort();
+    };
   }, []);
 
   const fetchData = async () => {
     setLoading(true);
     setFetchError(null);
+    detailCacheRef.current.clear();
     try {
-      const [userRes, aspRes] = await Promise.all([
-        fetch('/api/auth/me'),
-        fetch('/api/aspirations'),
+      const [authResult, aspRes] = await Promise.all([
+        fetchAuthMe(),
+        fetch('/api/aspirations?summary=1'),
       ]);
 
-      if (userRes.ok) {
-        const uData = await userRes.json();
-        setUser(uData.user);
+      if (authResult.ok && authResult.user) {
+        setUser(authResult.user);
       }
       if (aspRes.ok) {
         const aData = await aspRes.json();
@@ -77,6 +85,46 @@ export default function MahasiswaDashboard() {
     }
   };
 
+  const openAspirationDetail = async (asp: any) => {
+    const cached = detailCacheRef.current.get(asp.ticket_code);
+    if (cached) {
+      setSelectedAspiration(cached);
+      setDetailLoading(false);
+      return;
+    }
+
+    detailAbortRef.current?.abort();
+    const controller = new AbortController();
+    detailAbortRef.current = controller;
+
+    // Show modal immediately with summary data
+    setSelectedAspiration(asp);
+    setDetailLoading(true);
+
+    try {
+      const res = await fetch(`/api/aspirations/${encodeURIComponent(asp.ticket_code)}`, {
+        signal: controller.signal,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.aspiration) {
+          detailCacheRef.current.set(asp.ticket_code, data.aspiration);
+          setSelectedAspiration((prev: any | null) =>
+            prev?.ticket_code === asp.ticket_code ? data.aspiration : prev
+          );
+        }
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        console.error('Fetch aspiration detail error:', err);
+      }
+    } finally {
+      if (detailAbortRef.current === controller) {
+        setDetailLoading(false);
+      }
+    }
+  };
+
   const handleDeleteAspiration = async (ticketCode: string) => {
     setDeleting(true);
     setDeleteError(null);
@@ -92,6 +140,7 @@ export default function MahasiswaDashboard() {
         throw new Error(data.error || 'Gagal menghapus aspirasi.');
       }
 
+      detailCacheRef.current.delete(ticketCode);
       setAspirations((prev) => prev.filter((a) => a.ticket_code !== ticketCode));
       if (selectedAspiration?.ticket_code === ticketCode) {
         setSelectedAspiration(null);
@@ -106,13 +155,31 @@ export default function MahasiswaDashboard() {
     }
   };
 
-  const filteredAspirations = aspirations.filter((asp) => {
-    const matchSearch =
-      asp.title.toLowerCase().includes(search.toLowerCase()) ||
-      asp.ticket_code.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = selectedStatus === 'ALL' || asp.current_status === selectedStatus;
-    return matchSearch && matchStatus;
-  });
+  const filteredAspirations = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    return aspirations.filter((asp) => {
+      const matchStatus = selectedStatus === 'ALL' || asp.current_status === selectedStatus;
+      if (!matchStatus) return false;
+      if (!q) return true;
+      return (
+        (asp.title || '').toLowerCase().includes(q) ||
+        (asp.ticket_code || '').toLowerCase().includes(q)
+      );
+    });
+  }, [aspirations, deferredSearch, selectedStatus]);
+
+  const inProgressCount = useMemo(
+    () =>
+      aspirations.filter((a) =>
+        ['DIALIHKAN', 'DIPROSES', 'DITINDAKLANJUTI'].includes(a.current_status)
+      ).length,
+    [aspirations]
+  );
+
+  const completedCount = useMemo(
+    () => aspirations.filter((a) => a.current_status === 'SELESAI').length,
+    [aspirations]
+  );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -283,8 +350,8 @@ export default function MahasiswaDashboard() {
                 return (
                   <div
                     key={asp.id}
-                    onClick={() => setSelectedAspiration(asp)}
-                    className="bg-white rounded-xl p-5 border border-zinc-200 hover:border-[#004A6B]/60 hover:shadow-card transition-[border-color,box-shadow] cursor-pointer group"
+                    onClick={() => openAspirationDetail(asp)}
+                    className="cv-list-item bg-white rounded-xl p-5 border border-zinc-200 hover:border-[#004A6B]/60 hover:shadow-card transition-[border-color,box-shadow] cursor-pointer group"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                       <div className="flex items-center gap-2 flex-wrap text-xs text-zinc-600">
@@ -385,13 +452,13 @@ export default function MahasiswaDashboard() {
               <div className="flex justify-between items-center">
                 <span className="text-zinc-500">Sedang diproses</span>
                 <span className="font-mono font-medium text-zinc-800 tabular-nums">
-                  {aspirations.filter((a) => ['DIALIHKAN', 'DIPROSES', 'DITINDAKLANJUTI'].includes(a.current_status)).length}
+                  {inProgressCount}
                 </span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-zinc-500">Selesai</span>
                 <span className="font-mono font-medium text-zinc-950 tabular-nums">
-                  {aspirations.filter((a) => a.current_status === 'SELESAI').length}
+                  {completedCount}
                 </span>
               </div>
             </div>
@@ -473,14 +540,14 @@ export default function MahasiswaDashboard() {
               </p>
             </div>
 
-            {selectedAspiration.attachments && selectedAspiration.attachments.filter((a: any) => a.kind !== 'RESOLUTION').length > 0 && (
+            {selectedAspiration.attachments && selectedAspiration.attachments.filter((a: any) => a.kind !== 'RESOLUTION' && a.file_path).length > 0 && (
               <div className="mb-5">
                 <span className="text-xs font-mono text-zinc-500 block mb-2">
-                  Lampiran bukti Anda ({selectedAspiration.attachments.filter((a: any) => a.kind !== 'RESOLUTION').length} berkas)
+                  Lampiran bukti Anda ({selectedAspiration.attachments.filter((a: any) => a.kind !== 'RESOLUTION' && a.file_path).length} berkas)
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {selectedAspiration.attachments
-                    .filter((a: any) => a.kind !== 'RESOLUTION')
+                    .filter((a: any) => a.kind !== 'RESOLUTION' && a.file_path)
                     .map((att: any) => (
                       <a
                         key={att.id}
@@ -526,10 +593,10 @@ export default function MahasiswaDashboard() {
                   Bukti penyelesaian resmi
                 </span>
                 {selectedAspiration.attachments &&
-                  selectedAspiration.attachments.filter((a: any) => a.kind === 'RESOLUTION').length > 0 && (
+                  selectedAspiration.attachments.filter((a: any) => a.kind === 'RESOLUTION' && a.file_path).length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {selectedAspiration.attachments
-                        .filter((a: any) => a.kind === 'RESOLUTION')
+                        .filter((a: any) => a.kind === 'RESOLUTION' && a.file_path)
                         .map((att: any) => {
                           const isImage = att.file_type?.startsWith('image/');
                           return (
@@ -547,6 +614,8 @@ export default function MahasiswaDashboard() {
                                   <img
                                     src={att.file_path}
                                     alt={att.file_name}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="w-full h-full object-cover"
                                   />
                                 </div>
@@ -581,12 +650,19 @@ export default function MahasiswaDashboard() {
               <span className="text-xs font-mono text-zinc-500 block mb-3">
                 Riwayat dan tanggapan resmi
               </span>
-              <Timeline
-                logs={selectedAspiration.status_logs || []}
-                responses={selectedAspiration.responses || []}
-                dispositions={selectedAspiration.dispositions || []}
-                currentStatus={selectedAspiration.current_status}
-              />
+              {detailLoading ? (
+                <div className="space-y-3 py-2" aria-label="Memuat detail riwayat">
+                  <div className="h-14 bg-zinc-100 rounded-lg animate-pulse" />
+                  <div className="h-14 bg-zinc-100 rounded-lg animate-pulse" />
+                </div>
+              ) : (
+                <Timeline
+                  logs={selectedAspiration.status_logs || []}
+                  responses={selectedAspiration.responses || []}
+                  dispositions={selectedAspiration.dispositions || []}
+                  currentStatus={selectedAspiration.current_status}
+                />
+              )}
             </div>
 
             {/* Modal Actions: Hapus & Tutup */}

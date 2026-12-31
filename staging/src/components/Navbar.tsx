@@ -11,15 +11,9 @@ import {
   ChevronRight,
   Search,
 } from 'lucide-react';
+import { fetchAuthMe, invalidateAuthMeCache, type ClientUser } from '@/lib/client-auth';
 
-interface CurrentUser {
-  id: string;
-  name: string;
-  nim_nip: string;
-  role: 'MAHASISWA' | 'AKADEMISI' | 'ADMIN';
-  scope_level?: string | null;
-  must_change_pwd?: boolean;
-}
+type CurrentUser = ClientUser;
 
 export function Navbar() {
   const pathname = usePathname();
@@ -32,37 +26,41 @@ export function Navbar() {
   useEffect(() => {
     if (pathname !== '/') return;
 
+    const sectionIds: Array<'cara-kerja' | 'kategori' | 'kontak'> = [
+      'cara-kerja',
+      'kategori',
+      'kontak',
+    ];
+    const visibleSections = new Map<string, boolean>();
+    let observer: IntersectionObserver | null = null;
     let ticking = false;
 
-    const handleScroll = () => {
+    const updateActiveFromState = () => {
+      if (window.scrollY < 120) {
+        setActiveSection('beranda');
+        return;
+      }
+      const scrollBottom = window.innerHeight + window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+      if (scrollBottom >= docHeight - 80) {
+        setActiveSection('kontak');
+        return;
+      }
+      if (visibleSections.get('kontak')) {
+        setActiveSection('kontak');
+      } else if (visibleSections.get('kategori')) {
+        setActiveSection('kategori');
+      } else if (visibleSections.get('cara-kerja')) {
+        setActiveSection('cara-kerja');
+      } else {
+        setActiveSection('beranda');
+      }
+    };
+
+    const handleScrollBoundary = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
-          // Check bottom of page first for Kontak/Footer
-          const scrollBottom = window.innerHeight + window.scrollY;
-          const docHeight = document.documentElement.scrollHeight;
-          if (scrollBottom >= docHeight - 80) {
-            setActiveSection('kontak');
-            ticking = false;
-            return;
-          }
-
-          // Offset to trigger section active state (below sticky navbar)
-          const scrollPosition = window.scrollY + 100;
-
-          const caraKerjaEl = document.getElementById('cara-kerja');
-          const kategoriEl = document.getElementById('kategori');
-          const kontakEl = document.getElementById('kontak');
-
-          if (kontakEl && scrollPosition >= kontakEl.offsetTop) {
-            setActiveSection('kontak');
-          } else if (kategoriEl && scrollPosition >= kategoriEl.offsetTop) {
-            setActiveSection('kategori');
-          } else if (caraKerjaEl && scrollPosition >= caraKerjaEl.offsetTop) {
-            setActiveSection('cara-kerja');
-          } else {
-            setActiveSection('beranda');
-          }
-
+          updateActiveFromState();
           ticking = false;
         });
         ticking = true;
@@ -71,41 +69,61 @@ export function Navbar() {
 
     const initialHash = window.location.hash.replace('#', '');
     if (['cara-kerja', 'kategori', 'kontak', 'beranda'].includes(initialHash)) {
-      setActiveSection(initialHash as any);
+      setActiveSection(initialHash as 'beranda' | 'cara-kerja' | 'kategori' | 'kontak');
     } else {
-      handleScroll();
+      updateActiveFromState();
     }
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('hashchange', handleScroll);
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            visibleSections.set(entry.target.id, entry.isIntersecting);
+          }
+          updateActiveFromState();
+        },
+        {
+          rootMargin: '-20% 0px -55% 0px',
+          threshold: 0,
+        }
+      );
+
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      }
+    }
+
+    window.addEventListener('scroll', handleScrollBoundary, { passive: true });
+    window.addEventListener('hashchange', updateActiveFromState);
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('hashchange', handleScroll);
+      observer?.disconnect();
+      window.removeEventListener('scroll', handleScrollBoundary);
+      window.removeEventListener('hashchange', updateActiveFromState);
     };
   }, [pathname]);
 
   useEffect(() => {
-    const checkUser = async () => {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (res.ok) {
-          const data = await res.json();
-          setCurrentUser(data.user);
-        } else {
-          setCurrentUser(null);
-        }
-      } catch {
-        setCurrentUser(null);
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    const syncUser = async (force = false) => {
+      const result = await fetchAuthMe(force ? { force: true } : undefined);
+      if (!active) return;
+      setCurrentUser(result.ok ? result.user : null);
+      setLoading(false);
     };
-    checkUser();
 
-    window.addEventListener('asma:auth-changed', checkUser);
+    syncUser(false);
+
+    const handleAuthChanged = () => {
+      invalidateAuthMeCache();
+      syncUser(true);
+    };
+
+    window.addEventListener('asma:auth-changed', handleAuthChanged);
     return () => {
-      window.removeEventListener('asma:auth-changed', checkUser);
+      active = false;
+      window.removeEventListener('asma:auth-changed', handleAuthChanged);
     };
   }, [pathname]);
 
@@ -114,6 +132,7 @@ export function Navbar() {
       try {
         localStorage.removeItem('asma_last_activity');
       } catch {}
+      invalidateAuthMeCache();
       await fetch('/api/auth/logout', { method: 'POST' });
       setCurrentUser(null);
       window.dispatchEvent(new Event('asma:auth-changed'));

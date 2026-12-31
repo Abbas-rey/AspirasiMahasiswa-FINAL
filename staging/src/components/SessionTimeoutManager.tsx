@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Clock, AlertTriangle, LogOut, CheckCircle2 } from 'lucide-react';
+import { Clock, LogOut, CheckCircle2 } from 'lucide-react';
+import { fetchAuthMe, invalidateAuthMeCache } from '@/lib/client-auth';
 
 // Configuration: 1 Hour Idle Timeout
 const INACTIVITY_LIMIT_MS = 60 * 60 * 1000; // 1 hour (3,600,000 ms)
 const WARNING_BEFORE_LIMIT_MS = 2 * 60 * 1000; // Warning shown 2 minutes prior (at 58m)
 const THROTTLE_ACTIVITY_MS = 10 * 1000; // Throttle activity updates to once every 10s
+const REMOTE_CHECK_THROTTLE_MS = 30 * 1000; // Throttle visibility/focus session re-checks
 const CHECK_INTERVAL_MS = 2 * 1000; // Check elapsed idle time every 2 seconds
 const STORAGE_KEY = 'asma_last_activity';
 
@@ -21,9 +23,10 @@ export function SessionTimeoutManager() {
 
   const lastActivityRef = useRef<number>(Date.now());
   const lastWriteRef = useRef<number>(0);
+  const lastRemoteCheckRef = useRef<number>(0);
   const isLoggingOutRef = useRef<boolean>(false);
 
-  // Check login state when pathname changes
+  // Check login state when pathname changes (deduplicated with Navbar)
   useEffect(() => {
     // Skip checking on /login page
     if (pathname === '/login') {
@@ -33,45 +36,42 @@ export function SessionTimeoutManager() {
     }
 
     let isMounted = true;
-    fetch('/api/auth/me')
-      .then((res) => {
-        if (!isMounted) return;
-        if (res.ok) {
-          setIsLoggedIn(true);
-          const now = Date.now();
-          lastActivityRef.current = now;
-          try {
-            const stored = localStorage.getItem(STORAGE_KEY);
-            if (!stored) {
-              localStorage.setItem(STORAGE_KEY, now.toString());
-            } else {
-              lastActivityRef.current = parseInt(stored, 10) || now;
-            }
-          } catch {
-            // localStorage not available
+    const syncAuth = async () => {
+      const result = await fetchAuthMe();
+      if (!isMounted) return;
+      if (result.ok && result.user) {
+        setIsLoggedIn(true);
+        const now = Date.now();
+        lastActivityRef.current = now;
+        try {
+          const stored = localStorage.getItem(STORAGE_KEY);
+          if (!stored) {
+            localStorage.setItem(STORAGE_KEY, now.toString());
+          } else {
+            lastActivityRef.current = parseInt(stored, 10) || now;
           }
-        } else {
-          res.json().then((data) => {
-            if (data?.reason === 'device_limit') {
-              try {
-                localStorage.removeItem(STORAGE_KEY);
-              } catch {}
-              window.location.href = '/login?reason=device_limit';
-            }
-          }).catch(() => {});
-          setIsLoggedIn(false);
-          setShowWarningModal(false);
+        } catch {
+          // localStorage not available
         }
-      })
-      .catch(() => {
-        if (isMounted) {
-          setIsLoggedIn(false);
-          setShowWarningModal(false);
+      } else {
+        if (result.reason === 'device_limit') {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {}
+          window.location.href = '/login?reason=device_limit';
+          return;
         }
-      });
+        setIsLoggedIn(false);
+        setShowWarningModal(false);
+      }
+    };
+
+    syncAuth();
+    window.addEventListener('asma:auth-changed', syncAuth);
 
     return () => {
       isMounted = false;
+      window.removeEventListener('asma:auth-changed', syncAuth);
     };
   }, [pathname]);
 
@@ -84,7 +84,7 @@ export function SessionTimeoutManager() {
       try {
         localStorage.removeItem(STORAGE_KEY);
       } catch {}
-
+      invalidateAuthMeCache();
       await fetch('/api/auth/logout', { method: 'POST' });
     } catch (err) {
       console.error('Failed to logout automatically:', err);
@@ -125,7 +125,7 @@ export function SessionTimeoutManager() {
     } catch {}
 
     // Ping /api/auth/me to refresh server session state if needed
-    fetch('/api/auth/me').catch(() => {});
+    fetchAuthMe({ force: true }).catch(() => {});
   };
 
   // Setup Activity Listeners and Interval Timer
@@ -165,21 +165,21 @@ export function SessionTimeoutManager() {
     // Immediate check on tab focus or visibility change (e.g. laptop reopen after sleep)
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        // Check if session was invalidated remotely by another device
-        fetch('/api/auth/me')
-          .then((res) => {
-            if (!res.ok) {
-              res.json().then((data) => {
-                if (data?.reason === 'device_limit') {
-                  try {
-                    localStorage.removeItem(STORAGE_KEY);
-                  } catch {}
-                  window.location.href = '/login?reason=device_limit';
-                }
-              }).catch(() => {});
-            }
-          })
-          .catch(() => {});
+        const now = Date.now();
+        // Throttle remote session verification to avoid double calls when visibilitychange + focus fire together
+        if (now - lastRemoteCheckRef.current >= REMOTE_CHECK_THROTTLE_MS) {
+          lastRemoteCheckRef.current = now;
+          fetchAuthMe({ force: true })
+            .then((result) => {
+              if (!result.ok && result.reason === 'device_limit') {
+                try {
+                  localStorage.removeItem(STORAGE_KEY);
+                } catch {}
+                window.location.href = '/login?reason=device_limit';
+              }
+            })
+            .catch(() => {});
+        }
 
         try {
           const stored = localStorage.getItem(STORAGE_KEY);
@@ -191,7 +191,6 @@ export function SessionTimeoutManager() {
           }
         } catch {}
 
-        const now = Date.now();
         const elapsed = now - lastActivityRef.current;
         if (elapsed >= INACTIVITY_LIMIT_MS) {
           handleAutoLogout();

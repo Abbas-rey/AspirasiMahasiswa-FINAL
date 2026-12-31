@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useDeferredValue, useMemo, useRef } from 'react';
 import {
   UserPlus,
   Upload,
@@ -13,9 +13,14 @@ import {
   X,
   Download,
   FileSpreadsheet,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { TARGET_LEVEL_LABELS } from '@/lib/constants';
+import { fetchAuthMe } from '@/lib/client-auth';
 import { Role, TargetLevel } from '@prisma/client';
+
+const USERS_PER_PAGE = 25;
 
 interface CsvPreviewRow {
   rowNumber: number;
@@ -38,11 +43,13 @@ export default function AdminDashboard() {
   const [statsError, setStatsError] = useState<string | null>(null);
   const [usersError, setUsersError] = useState<string | null>(null);
 
-  const hasMountedUsersFilter = useRef(false);
+  const usersLoadedRef = useRef(false);
 
-  // User list filters & bulk selection
+  // User list filters, pagination & bulk selection
   const [searchUser, setSearchUser] = useState('');
+  const deferredSearchUser = useDeferredValue(searchUser);
   const [roleFilter, setRoleFilter] = useState('ALL');
+  const [userPage, setUserPage] = useState(1);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -75,15 +82,30 @@ export default function AdminDashboard() {
   } | null>(null);
 
   useEffect(() => {
-    fetch('/api/auth/me')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.user?.id) setCurrentAdminId(d.user.id);
-      })
-      .catch(() => {});
+    let active = true;
+    fetchAuthMe().then((result) => {
+      if (active && result.ok && result.user?.id) {
+        setCurrentAdminId(result.user.id);
+      }
+    });
     fetchStats();
-    fetchUsers();
+    return () => {
+      active = false;
+    };
   }, []);
+
+  // Lazy load users only when the Users tab is opened for the first time
+  useEffect(() => {
+    if (activeTab === 'users' && !usersLoadedRef.current) {
+      usersLoadedRef.current = true;
+      fetchUsers();
+    }
+  }, [activeTab]);
+
+  // Reset pagination whenever search or role filter changes
+  useEffect(() => {
+    setUserPage(1);
+  }, [searchUser, roleFilter]);
 
   const fetchStats = async () => {
     setLoadingStats(true);
@@ -109,14 +131,11 @@ export default function AdminDashboard() {
     setLoadingUsers(true);
     setUsersError(null);
     try {
-      const params = new URLSearchParams();
-      if (searchUser) params.set('search', searchUser);
-      if (roleFilter !== 'ALL') params.set('role', roleFilter);
-
-      const res = await fetch(`/api/admin/users?${params.toString()}`);
+      const res = await fetch('/api/admin/users');
       if (res.ok) {
         const data = await res.json();
         setUsers(data.users || []);
+        usersLoadedRef.current = true;
       } else {
         const eData = await res.json().catch(() => null);
         setUsersError(eData?.error || 'Gagal memuat daftar pengguna dari server.');
@@ -129,16 +148,28 @@ export default function AdminDashboard() {
     }
   };
 
-  useEffect(() => {
-    if (!hasMountedUsersFilter.current) {
-      hasMountedUsersFilter.current = true;
-      return;
-    }
-    const timer = setTimeout(() => {
-      fetchUsers();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchUser, roleFilter]);
+  const filteredUsers = useMemo(() => {
+    const q = deferredSearchUser.trim().toLowerCase();
+    return users.filter((u) => {
+      if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
+      if (!q) return true;
+      return (
+        (u.nim_nip || '').toLowerCase().includes(q) ||
+        (u.name || '').toLowerCase().includes(q) ||
+        (u.email || '').toLowerCase().includes(q)
+      );
+    });
+  }, [users, deferredSearchUser, roleFilter]);
+
+  const totalUserPages = Math.max(1, Math.ceil(filteredUsers.length / USERS_PER_PAGE));
+  const safeUserPage = Math.min(userPage, totalUserPages);
+  const paginatedUsers = useMemo(() => {
+    const start = (safeUserPage - 1) * USERS_PER_PAGE;
+    return filteredUsers.slice(start, start + USERS_PER_PAGE);
+  }, [filteredUsers, safeUserPage]);
+
+  const userRangeStart = filteredUsers.length > 0 ? (safeUserPage - 1) * USERS_PER_PAGE + 1 : 0;
+  const userRangeEnd = Math.min(safeUserPage * USERS_PER_PAGE, filteredUsers.length);
 
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -310,7 +341,7 @@ export default function AdminDashboard() {
     }
   };
 
-  const selectableUsers = users.filter((u) => u.id !== currentAdminId);
+  const selectableUsers = paginatedUsers.filter((u) => u.id !== currentAdminId);
   const allSelectableChecked =
     selectableUsers.length > 0 &&
     selectableUsers.every((u) => selectedUserIds.includes(u.id));
@@ -629,6 +660,15 @@ export default function AdminDashboard() {
             {/* CTA Buttons */}
             <div className="flex items-center gap-2 w-full md:w-auto justify-end">
               <button
+                type="button"
+                onClick={fetchUsers}
+                disabled={loadingUsers}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw size={13} strokeWidth={1.5} className={loadingUsers ? 'animate-spin' : ''} />
+                <span>Segarkan</span>
+              </button>
+              <button
                 onClick={() => setShowBulkModal(true)}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-300 bg-white hover:bg-[#F0F7FA] hover:border-[#004A6B] text-[#004A6B] text-xs font-semibold transition-colors cursor-pointer"
               >
@@ -722,14 +762,14 @@ export default function AdminDashboard() {
                         </div>
                       </td>
                     </tr>
-                  ) : users.length === 0 ? (
+                  ) : filteredUsers.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-8 text-center text-zinc-400">
                         Tidak ada pengguna yang cocok.
                       </td>
                     </tr>
                   ) : (
-                    users.map((u) => {
+                    paginatedUsers.map((u) => {
                       const defaultPass = `Uin${u.nim_nip}`;
                       const isSelf = u.id === currentAdminId;
                       const isChecked = selectedUserIds.includes(u.id);
@@ -817,6 +857,40 @@ export default function AdminDashboard() {
                 </tbody>
               </table>
             </div>
+            {!loadingUsers && !usersError && filteredUsers.length > 0 && (
+              <div className="px-4 py-3 border-t border-zinc-200 bg-zinc-50/70 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-mono text-zinc-500 tabular-nums">
+                  Menampilkan {userRangeStart}–{userRangeEnd} dari {filteredUsers.length} pengguna
+                </span>
+                {totalUserPages > 1 && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setUserPage((p) => Math.max(1, p - 1))}
+                      disabled={safeUserPage <= 1}
+                      aria-label="Halaman pengguna sebelumnya"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-medium text-zinc-700 hover:border-zinc-400 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                    >
+                      <ChevronLeft size={13} />
+                      Sebelumnya
+                    </button>
+                    <span className="text-xs font-mono text-zinc-500 tabular-nums">
+                      {safeUserPage} / {totalUserPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setUserPage((p) => Math.min(totalUserPages, p + 1))}
+                      disabled={safeUserPage >= totalUserPages}
+                      aria-label="Halaman pengguna berikutnya"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-medium text-zinc-700 hover:border-zinc-400 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                    >
+                      Berikutnya
+                      <ChevronRight size={13} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

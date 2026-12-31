@@ -4,11 +4,14 @@ import prisma from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
 
-interface AdminCountsRow {
+interface UserCountsRow {
   total_users: number;
   total_mahasiswa: number;
   total_akademisi: number;
   total_admin: number;
+}
+
+interface AspirationCountsRow {
   total_aspirations: number;
   diterima_count: number;
   dialihkan_count: number;
@@ -28,74 +31,89 @@ interface CategoryCountRow {
 }
 
 async function queryAdminStatsFromDb() {
-  const countsRows = await prisma.$queryRaw<AdminCountsRow[]>`
-    SELECT
-      (SELECT COUNT(*)::int FROM "User") AS total_users,
-      (SELECT COUNT(*)::int FROM "User" WHERE "role" = 'MAHASISWA') AS total_mahasiswa,
-      (SELECT COUNT(*)::int FROM "User" WHERE "role" = 'AKADEMISI') AS total_akademisi,
-      (SELECT COUNT(*)::int FROM "User" WHERE "role" = 'ADMIN') AS total_admin,
-      (SELECT COUNT(*)::int FROM "Aspiration") AS total_aspirations,
-      (SELECT COUNT(*)::int FROM "Aspiration" WHERE "current_status" = 'DITERIMA') AS diterima_count,
-      (SELECT COUNT(*)::int FROM "Aspiration" WHERE "current_status" = 'DIALIHKAN') AS dialihkan_count,
-      (SELECT COUNT(*)::int FROM "Aspiration" WHERE "current_status" = 'DIPROSES') AS diproses_count,
-      (SELECT COUNT(*)::int FROM "Aspiration" WHERE "current_status" = 'DITINDAKLANJUTI') AS ditindaklanjuti_count,
-      (SELECT COUNT(*)::int FROM "Aspiration" WHERE "current_status" = 'SELESAI') AS selesai_count,
-      (SELECT COUNT(*)::int FROM "Aspiration" WHERE "current_status" = 'DITOLAK') AS ditolak_count,
-      (SELECT COUNT(*)::int FROM "Aspiration" WHERE "target_level" = 'JURUSAN') AS jurusan_count,
-      (SELECT COUNT(*)::int FROM "Aspiration" WHERE "target_level" = 'FAKULTAS') AS fakultas_count,
-      (SELECT COUNT(*)::int FROM "Aspiration" WHERE "target_level" = 'UNIVERSITAS') AS universitas_count
-  `;
-
-  const categoryRows = await prisma.$queryRaw<CategoryCountRow[]>`
-    SELECT c."id"::int AS id, c."category_name" AS name, COUNT(a."id")::int AS count
-    FROM "Category" c
-    LEFT JOIN "Aspiration" a ON a."category_id" = c."id"
-    GROUP BY c."id", c."category_name"
-    ORDER BY c."id" ASC
-  `;
-
-  const recentAspirations = await prisma.aspiration.findMany({
-    take: 5,
-    orderBy: { created_at: 'desc' },
-    include: {
-      category: true,
-      user: {
-        select: { name: true, nim_nip: true },
+  const [userCountsRows, aspirationCountsRows, categoryRows, recentAspirations] = await Promise.all([
+    prisma.$queryRaw<UserCountsRow[]>`
+      SELECT
+        COUNT(*)::int AS total_users,
+        COUNT(*) FILTER (WHERE "role" = 'MAHASISWA')::int AS total_mahasiswa,
+        COUNT(*) FILTER (WHERE "role" = 'AKADEMISI')::int AS total_akademisi,
+        COUNT(*) FILTER (WHERE "role" = 'ADMIN')::int AS total_admin
+      FROM "User"
+    `,
+    prisma.$queryRaw<AspirationCountsRow[]>`
+      SELECT
+        COUNT(*)::int AS total_aspirations,
+        COUNT(*) FILTER (WHERE "current_status" = 'DITERIMA')::int AS diterima_count,
+        COUNT(*) FILTER (WHERE "current_status" = 'DIALIHKAN')::int AS dialihkan_count,
+        COUNT(*) FILTER (WHERE "current_status" = 'DIPROSES')::int AS diproses_count,
+        COUNT(*) FILTER (WHERE "current_status" = 'DITINDAKLANJUTI')::int AS ditindaklanjuti_count,
+        COUNT(*) FILTER (WHERE "current_status" = 'SELESAI')::int AS selesai_count,
+        COUNT(*) FILTER (WHERE "current_status" = 'DITOLAK')::int AS ditolak_count,
+        COUNT(*) FILTER (WHERE "target_level" = 'JURUSAN')::int AS jurusan_count,
+        COUNT(*) FILTER (WHERE "target_level" = 'FAKULTAS')::int AS fakultas_count,
+        COUNT(*) FILTER (WHERE "target_level" = 'UNIVERSITAS')::int AS universitas_count
+      FROM "Aspiration"
+    `,
+    prisma.$queryRaw<CategoryCountRow[]>`
+      SELECT c."id"::int AS id, c."category_name" AS name, COUNT(a."id")::int AS count
+      FROM "Category" c
+      LEFT JOIN "Aspiration" a ON a."category_id" = c."id"
+      GROUP BY c."id", c."category_name"
+      ORDER BY c."id" ASC
+    `,
+    prisma.aspiration.findMany({
+      take: 5,
+      orderBy: { created_at: 'desc' },
+      select: {
+        id: true,
+        ticket_code: true,
+        title: true,
+        target_level: true,
+        current_status: true,
+        is_anonymous: true,
+        created_at: true,
+        category: {
+          select: { id: true, category_name: true },
+        },
+        user: {
+          select: { name: true, nim_nip: true },
+        },
       },
-    },
-  });
+    }),
+  ]);
 
-  const c = countsRows[0];
+  const u = userCountsRows[0];
+  const a = aspirationCountsRows[0];
 
   return {
     users: {
-      total: Number(c?.total_users) || 0,
-      mahasiswa: Number(c?.total_mahasiswa) || 0,
-      akademisi: Number(c?.total_akademisi) || 0,
-      admin: Number(c?.total_admin) || 0,
+      total: Number(u?.total_users) || 0,
+      mahasiswa: Number(u?.total_mahasiswa) || 0,
+      akademisi: Number(u?.total_akademisi) || 0,
+      admin: Number(u?.total_admin) || 0,
     },
     aspirations: {
-      total: Number(c?.total_aspirations) || 0,
-      diterima: Number(c?.diterima_count) || 0,
-      dialihkan: Number(c?.dialihkan_count) || 0,
-      diproses: Number(c?.diproses_count) || 0,
-      ditindaklanjuti: Number(c?.ditindaklanjuti_count) || 0,
-      selesai: Number(c?.selesai_count) || 0,
-      ditolak: Number(c?.ditolak_count) || 0,
+      total: Number(a?.total_aspirations) || 0,
+      diterima: Number(a?.diterima_count) || 0,
+      dialihkan: Number(a?.dialihkan_count) || 0,
+      diproses: Number(a?.diproses_count) || 0,
+      ditindaklanjuti: Number(a?.ditindaklanjuti_count) || 0,
+      selesai: Number(a?.selesai_count) || 0,
+      ditolak: Number(a?.ditolak_count) || 0,
     },
     targets: {
-      jurusan: Number(c?.jurusan_count) || 0,
-      fakultas: Number(c?.fakultas_count) || 0,
-      universitas: Number(c?.universitas_count) || 0,
+      jurusan: Number(a?.jurusan_count) || 0,
+      fakultas: Number(a?.fakultas_count) || 0,
+      universitas: Number(a?.universitas_count) || 0,
     },
     categories: categoryRows.map((cat) => ({
       id: Number(cat.id),
       name: cat.name,
       count: Number(cat.count) || 0,
     })),
-    recent: recentAspirations.map((a) => ({
-      ...a,
-      user: a.is_anonymous ? { name: 'Mahasiswa (Anonim)', nim_nip: '******' } : a.user,
+    recent: recentAspirations.map((item) => ({
+      ...item,
+      user: item.is_anonymous ? { name: 'Mahasiswa (Anonim)', nim_nip: '******' } : item.user,
     })),
   };
 }

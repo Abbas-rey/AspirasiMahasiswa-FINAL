@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -16,6 +16,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { FirstLoginPasswordModal } from '@/components/FirstLoginPasswordModal';
+import { fetchAuthMe, invalidateAuthMeCache } from '@/lib/client-auth';
 
 interface StagingAccount {
   nim_nip: string;
@@ -33,6 +34,11 @@ const DEFAULT_STAGING_ACCOUNTS: StagingAccount[] = [
   { nim_nip: '197001011995031001', name: 'Drs. H. Mamat Salam, M.Si.', role: 'AKADEMISI', scope_level: 'UNIVERSITAS' },
   { nim_nip: 'admin', name: 'Administrator Pusat Sistem ASMA', role: 'ADMIN', scope_level: null },
 ];
+
+const STAGING_ACCOUNTS_TTL_MS = 30_000;
+const MAX_DROPDOWN_ACCOUNTS = 30;
+let cachedStagingAccounts: StagingAccount[] | null = null;
+let cachedStagingAccountsAt = 0;
 
 function getStagingDefaultPassword(nimNip: string): string {
   return nimNip === 'admin' ? 'admin123' : `Uin${nimNip}`;
@@ -77,14 +83,24 @@ function LoginForm() {
   const accountPickerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (cachedStagingAccounts && Date.now() - cachedStagingAccountsAt < STAGING_ACCOUNTS_TTL_MS) {
+      setStagingAccounts(cachedStagingAccounts);
+      return;
+    }
+    let active = true;
     fetch('/api/staging/accounts')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (Array.isArray(data?.accounts) && data.accounts.length > 0) {
+        if (active && Array.isArray(data?.accounts) && data.accounts.length > 0) {
+          cachedStagingAccounts = data.accounts;
+          cachedStagingAccountsAt = Date.now();
           setStagingAccounts(data.accounts);
         }
       })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -97,17 +113,22 @@ function LoginForm() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const query = nimNip.trim().toLowerCase();
-  const exactSelected = stagingAccounts.some((acc) => acc.nim_nip.toLowerCase() === query);
-  const filteredAccounts =
-    !query || exactSelected
-      ? stagingAccounts
-      : stagingAccounts.filter(
-          (acc) =>
-            acc.nim_nip.toLowerCase().includes(query) ||
-            acc.name.toLowerCase().includes(query) ||
-            formatRoleLabel(acc).toLowerCase().includes(query)
-        );
+  const filteredAccounts = useMemo(() => {
+    const query = nimNip.trim().toLowerCase();
+    const exactSelected = stagingAccounts.some((acc) => acc.nim_nip.toLowerCase() === query);
+    if (!query || exactSelected) return stagingAccounts;
+    return stagingAccounts.filter(
+      (acc) =>
+        acc.nim_nip.toLowerCase().includes(query) ||
+        acc.name.toLowerCase().includes(query) ||
+        formatRoleLabel(acc).toLowerCase().includes(query)
+    );
+  }, [nimNip, stagingAccounts]);
+
+  const visibleAccounts = useMemo(
+    () => filteredAccounts.slice(0, MAX_DROPDOWN_ACCOUNTS),
+    [filteredAccounts]
+  );
 
   const handleSelectStagingAccount = (account: StagingAccount) => {
     setNimNip(account.nim_nip);
@@ -117,18 +138,20 @@ function LoginForm() {
   };
 
   useEffect(() => {
-    fetch('/api/auth/me')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.user) {
-          setActiveSession(data.user);
-        }
-      })
-      .catch(() => {});
+    let active = true;
+    fetchAuthMe().then((result) => {
+      if (active && result.ok && result.user) {
+        setActiveSession(result.user);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleLogoutCurrent = async () => {
     try {
+      invalidateAuthMeCache();
       await fetch('/api/auth/logout', { method: 'POST' });
       setActiveSession(null);
       window.dispatchEvent(new Event('asma:auth-changed'));
@@ -182,6 +205,7 @@ function LoginForm() {
     try {
       localStorage.setItem('asma_last_activity', Date.now().toString());
     } catch {}
+    invalidateAuthMeCache();
     window.dispatchEvent(new Event('asma:auth-changed'));
 
     if (callbackUrl) {
@@ -377,7 +401,7 @@ function LoginForm() {
                       aria-label="Daftar akun Staging"
                       className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white border border-zinc-200 rounded-xl shadow-lg max-h-72 overflow-y-auto divide-y divide-zinc-100"
                     >
-                      {filteredAccounts.map((account) => {
+                      {visibleAccounts.map((account) => {
                         const isSelected = nimNip === account.nim_nip;
                         return (
                           <button
@@ -407,6 +431,11 @@ function LoginForm() {
                           </button>
                         );
                       })}
+                      {filteredAccounts.length > MAX_DROPDOWN_ACCOUNTS && (
+                        <div className="px-3.5 py-2 text-[11px] text-zinc-500 bg-zinc-50 text-center">
+                          Menampilkan {MAX_DROPDOWN_ACCOUNTS} dari {filteredAccounts.length} akun — ketik NIM/nama untuk menyaring
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

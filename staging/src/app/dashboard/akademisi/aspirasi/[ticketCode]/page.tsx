@@ -474,6 +474,8 @@ export default function AkademisiAspirasiDetailPage() {
                               <img
                                 src={att.file_path}
                                 alt={att.file_name}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-cover"
                               />
                             </div>

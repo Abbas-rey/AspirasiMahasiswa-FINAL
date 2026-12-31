@@ -26,21 +26,31 @@ let inFlight: Promise<PublicStatsPayload> | null = null;
 
 async function queryStatsFromDb(): Promise<PublicStatsPayload> {
   const rows = await prisma.$queryRaw<RawStatsRow[]>`
+    WITH first_resp AS (
+      SELECT "aspiration_id", MIN("responded_at") AS first_responded_at
+      FROM "Response"
+      GROUP BY "aspiration_id"
+    ),
+    asp_agg AS (
+      SELECT
+        COUNT(*)::int AS total_aspirations,
+        COUNT(*) FILTER (WHERE a."current_status" = 'SELESAI')::int AS resolved,
+        COUNT(fr."aspiration_id")::int AS responded,
+        ROUND(
+          AVG(EXTRACT(EPOCH FROM (fr.first_responded_at - a."created_at")) / 3600.0)
+          FILTER (WHERE fr.first_responded_at >= a."created_at")::numeric,
+          1
+        )::float8 AS avg_first_response_hours
+      FROM "Aspiration" a
+      LEFT JOIN first_resp fr ON fr."aspiration_id" = a."id"
+    )
     SELECT
-      (SELECT COUNT(*)::int FROM "Aspiration") AS total_aspirations,
+      asp_agg.total_aspirations,
       (SELECT COUNT(*)::int FROM "User") AS total_users,
-      (SELECT COUNT(DISTINCT "aspiration_id")::int FROM "Response") AS responded,
-      (SELECT COUNT(*)::int FROM "Aspiration" WHERE "current_status" = 'SELESAI') AS resolved,
-      (
-        SELECT ROUND(AVG(EXTRACT(EPOCH FROM (first_resp.first_responded_at - a."created_at")) / 3600.0)::numeric, 1)::float8
-        FROM "Aspiration" a
-        INNER JOIN (
-          SELECT "aspiration_id", MIN("responded_at") AS first_responded_at
-          FROM "Response"
-          GROUP BY "aspiration_id"
-        ) first_resp ON first_resp."aspiration_id" = a."id"
-        WHERE first_resp.first_responded_at >= a."created_at"
-      ) AS avg_first_response_hours
+      asp_agg.responded,
+      asp_agg.resolved,
+      asp_agg.avg_first_response_hours
+    FROM asp_agg
   `;
 
   const row = rows[0] ?? {

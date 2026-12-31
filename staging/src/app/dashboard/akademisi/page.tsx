@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useDeferredValue, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -17,6 +17,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { TARGET_LEVEL_LABELS } from '@/lib/constants';
 import { formatDate } from '@/lib/utils';
 import { FirstLoginPasswordModal } from '@/components/FirstLoginPasswordModal';
+import { fetchAuthMe, fetchCategoriesCached } from '@/lib/client-auth';
 import { TargetLevel } from '@prisma/client';
 
 export default function AkademisiDashboard() {
@@ -27,75 +28,131 @@ export default function AkademisiDashboard() {
 
   // Scoping view tab: 'active' (default) vs 'transferred' (read-only history)
   const [activeView, setActiveView] = useState<'active' | 'transferred'>('active');
+  const viewCacheRef = useRef<{ active?: any[]; transferred?: any[] }>({});
+  const abortRef = useRef<AbortController | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Filters
+  // Filters (instant client-side filtering)
   const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
   const [selectedStatus, setSelectedStatus] = useState('ALL');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const hasMountedFilters = useRef(false);
 
-  const fetchAspirations = useCallback(async () => {
+  const fetchViewAspirations = useCallback(async (view: 'active' | 'transferred', force = false) => {
+    if (!force && viewCacheRef.current[view]) {
+      setAspirations(viewCacheRef.current[view] || []);
+      setFetchError(null);
+      return;
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    if (force) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+
     try {
-      const params = new URLSearchParams();
-      params.set('view', activeView);
-      if (search) params.set('search', search);
-      if (selectedStatus !== 'ALL') params.set('status', selectedStatus);
-      if (selectedCategory !== 'ALL') params.set('category_id', selectedCategory);
-
-      const res = await fetch(`/api/aspirations?${params.toString()}`);
+      const res = await fetch(`/api/aspirations?view=${view}&summary=1`, {
+        signal: controller.signal,
+      });
       if (res.ok) {
         const data = await res.json();
-        setAspirations(data.aspirations || []);
+        const list = data.aspirations || [];
+        viewCacheRef.current = { ...viewCacheRef.current, [view]: list };
+        setAspirations(list);
         setFetchError(null);
       } else {
         const eData = await res.json().catch(() => null);
         setFetchError(eData?.error || 'Gagal memuat daftar aspirasi dari server.');
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       console.error('Error fetching aspirations:', err);
       setFetchError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
-    }
-  }, [activeView, search, selectedStatus, selectedCategory]);
-
-  useEffect(() => {
-    const fetchInitialData = async () => {
-      setLoading(true);
-      try {
-        const [uRes, catRes] = await Promise.all([
-          fetch('/api/auth/me'),
-          fetch('/api/categories'),
-        ]);
-        if (uRes.ok) {
-          const uData = await uRes.json();
-          setUser(uData.user);
-        }
-        if (catRes.ok) {
-          const cData = await catRes.json();
-          setCategories(cData.categories || []);
-        }
-        await fetchAspirations();
-      } catch (err) {
-        console.error('Error loading reviewer dashboard:', err);
-        setFetchError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
-      } finally {
+    } finally {
+      if (abortRef.current === controller) {
         setLoading(false);
+        setRefreshing(false);
       }
-    };
-    fetchInitialData();
+    }
   }, []);
 
   useEffect(() => {
-    if (!hasMountedFilters.current) {
-      hasMountedFilters.current = true;
-      return;
+    let active = true;
+    const fetchInitialData = async () => {
+      setLoading(true);
+      try {
+        const [authResult, cats, aspRes] = await Promise.all([
+          fetchAuthMe(),
+          fetchCategoriesCached(),
+          fetch('/api/aspirations?view=active&summary=1'),
+        ]);
+        if (!active) return;
+        if (authResult.ok && authResult.user) {
+          setUser(authResult.user);
+        }
+        setCategories(cats);
+        if (aspRes.ok) {
+          const aData = await aspRes.json();
+          const list = aData.aspirations || [];
+          viewCacheRef.current = { ...viewCacheRef.current, active: list };
+          setAspirations(list);
+          setFetchError(null);
+        } else {
+          const eData = await aspRes.json().catch(() => null);
+          setFetchError(eData?.error || 'Gagal memuat daftar aspirasi dari server.');
+        }
+      } catch (err) {
+        if (!active) return;
+        console.error('Error loading reviewer dashboard:', err);
+        setFetchError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    fetchInitialData();
+    return () => {
+      active = false;
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const handleViewChange = (nextView: 'active' | 'transferred') => {
+    setActiveView(nextView);
+    if (viewCacheRef.current[nextView]) {
+      setAspirations(viewCacheRef.current[nextView] || []);
+      setFetchError(null);
+    } else {
+      fetchViewAspirations(nextView, false);
     }
-    const timer = setTimeout(() => {
-      fetchAspirations();
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [fetchAspirations]);
+  };
+
+  const filteredAspirations = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    return aspirations.filter((asp) => {
+      if (selectedStatus !== 'ALL' && asp.current_status !== selectedStatus) {
+        return false;
+      }
+      if (selectedCategory !== 'ALL' && String(asp.category_id) !== String(selectedCategory)) {
+        return false;
+      }
+      if (!q) return true;
+      const inTitle = (asp.title || '').toLowerCase().includes(q);
+      const inCode = (asp.ticket_code || '').toLowerCase().includes(q);
+      const inDesc = (asp.description || '').toLowerCase().includes(q);
+      const inUser =
+        !asp.is_anonymous &&
+        (((asp.user?.name || '').toLowerCase().includes(q)) ||
+          ((asp.user?.nim_nip || '').toLowerCase().includes(q)));
+      return inTitle || inCode || inDesc || inUser;
+    });
+  }, [aspirations, deferredSearch, selectedStatus, selectedCategory]);
 
   const scopeLabel = user?.scope_level
     ? TARGET_LEVEL_LABELS[user.scope_level as keyof typeof TARGET_LEVEL_LABELS]?.label
@@ -167,7 +224,7 @@ export default function AkademisiDashboard() {
         <div className="inline-flex items-center gap-1.5 bg-zinc-100 p-1 rounded-lg border border-zinc-200">
           <button
             type="button"
-            onClick={() => setActiveView('active')}
+            onClick={() => handleViewChange('active')}
             className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               activeView === 'active'
                 ? 'bg-[#004A6B] text-white'
@@ -178,7 +235,7 @@ export default function AkademisiDashboard() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveView('transferred')}
+            onClick={() => handleViewChange('transferred')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               activeView === 'transferred'
                 ? 'bg-[#004A6B] text-white'
@@ -190,11 +247,22 @@ export default function AkademisiDashboard() {
           </button>
         </div>
 
-        {activeView === 'transferred' && (
-          <span className="text-xs font-mono text-zinc-500">
-            Mode baca-saja untuk aspirasi yang telah dialihkan ke ranah lain
-          </span>
-        )}
+        <div className="flex items-center gap-2.5">
+          {activeView === 'transferred' && (
+            <span className="text-xs font-mono text-zinc-500">
+              Mode baca-saja untuk aspirasi yang telah dialihkan ke ranah lain
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => fetchViewAspirations(activeView, true)}
+            disabled={refreshing || loading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700 transition-colors disabled:opacity-50"
+          >
+            <RefreshCw size={13} strokeWidth={1.5} className={refreshing ? 'animate-spin' : ''} />
+            <span>Segarkan</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter Row */}
@@ -248,7 +316,13 @@ export default function AkademisiDashboard() {
 
         {/* Active Filters count summary */}
         <div className="flex items-center justify-between text-xs text-zinc-500 pt-2 border-t border-zinc-100">
-          <span>Menampilkan <strong className="font-mono text-zinc-900 tabular-nums">{aspirations.length}</strong> aspirasi</span>
+          <span>
+            Menampilkan <strong className="font-mono text-zinc-900 tabular-nums">{filteredAspirations.length}</strong>
+            {filteredAspirations.length !== aspirations.length ? (
+              <> dari <span className="font-mono tabular-nums">{aspirations.length}</span></>
+            ) : null}{' '}
+            aspirasi
+          </span>
           {(search || selectedStatus !== 'ALL' || selectedCategory !== 'ALL') && (
             <button
               onClick={() => {
@@ -280,14 +354,14 @@ export default function AkademisiDashboard() {
           <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">{fetchError}</p>
           <button
             type="button"
-            onClick={fetchAspirations}
+            onClick={() => fetchViewAspirations(activeView, true)}
             className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#004A6B] text-white text-xs font-medium hover:bg-[#00364E] transition-colors"
           >
             <RefreshCw size={13} strokeWidth={1.5} />
             <span>Coba lagi</span>
           </button>
         </div>
-      ) : aspirations.length === 0 ? (
+      ) : filteredAspirations.length === 0 ? (
         <div className="bg-white rounded-xl p-12 text-center border border-zinc-200">
           <div className="w-12 h-12 rounded-lg bg-zinc-100 text-zinc-500 flex items-center justify-center mx-auto mb-3">
             <FileText size={22} strokeWidth={1.5} />
@@ -303,7 +377,7 @@ export default function AkademisiDashboard() {
         </div>
       ) : (
         <div className="space-y-3">
-          {aspirations.map((asp) => {
+          {filteredAspirations.map((asp) => {
             const targetMeta = TARGET_LEVEL_LABELS[asp.target_level as TargetLevel];
             const isAnon = asp.is_anonymous;
             const latestDisp =
@@ -318,7 +392,7 @@ export default function AkademisiDashboard() {
               <Link
                 key={asp.id}
                 href={`/dashboard/akademisi/aspirasi/${asp.ticket_code}`}
-                className="block bg-white rounded-xl p-5 border border-zinc-200 hover:border-[#004A6B]/60 hover:shadow-card transition-[border-color,box-shadow] group"
+                className="cv-list-item block bg-white rounded-xl p-5 border border-zinc-200 hover:border-[#004A6B]/60 hover:shadow-card transition-[border-color,box-shadow] group"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   {/* Left Info */}

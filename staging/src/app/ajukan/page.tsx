@@ -18,6 +18,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { getJakartaDateTimeParts, validateIncidentDateTime } from '@/lib/utils';
+import { fetchCategoriesCached } from '@/lib/client-auth';
 
 function AjukanAspirasiForm() {
   const router = useRouter();
@@ -78,20 +79,20 @@ function AjukanAspirasiForm() {
   };
 
   useEffect(() => {
-    fetch('/api/categories')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.categories) {
-          setCategoriesList(data.categories);
-          if (preselectedCategory) {
-            const found = data.categories.find(
-              (c: any) => c.category_name.toLowerCase() === preselectedCategory.toLowerCase()
-            );
-            if (found) setCategoryId(found.id);
-          }
-        }
-      })
-      .catch((err) => console.error(err));
+    let active = true;
+    fetchCategoriesCached().then((categories) => {
+      if (!active || categories.length === 0) return;
+      setCategoriesList(categories);
+      if (preselectedCategory) {
+        const found = categories.find(
+          (c) => c.category_name.toLowerCase() === preselectedCategory.toLowerCase()
+        );
+        if (found) setCategoryId(found.id);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [preselectedCategory]);
 
   const MAX_FILES = 5;

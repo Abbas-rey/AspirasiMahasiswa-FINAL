@@ -26,39 +26,82 @@ export async function GET(request: NextRequest) {
     const categoryId = searchParams.get('category_id');
     const status = searchParams.get('status');
     const view = searchParams.get('view') || 'active';
+    const isSummary = searchParams.get('summary') === '1';
 
     // Role MAHASISWA: strictly filter by their own user_id (IDOR Prevention)
     if (session.role === 'MAHASISWA') {
-      const aspirations = await prisma.aspiration.findMany({
-        where: {
-          user_id: session.id,
-          ...(search && {
-            OR: [
-              { title: { contains: search, mode: 'insensitive' } },
-              { ticket_code: { contains: search, mode: 'insensitive' } },
-            ],
-          }),
-        },
-        include: {
-          category: true,
-          attachments: true,
-          dispositions: {
-            orderBy: { created_at: 'asc' },
-          },
-          status_logs: {
-            orderBy: { changed_at: 'desc' },
-          },
-          responses: {
-            include: {
-              responder: {
-                select: { name: true, role: true, scope_level: true },
+      const whereClause = {
+        user_id: session.id,
+        ...(search && {
+          OR: [
+            { title: { contains: search, mode: 'insensitive' as const } },
+            { ticket_code: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }),
+      };
+
+      const aspirations = isSummary
+        ? await prisma.aspiration.findMany({
+            where: whereClause,
+            select: {
+              id: true,
+              ticket_code: true,
+              title: true,
+              description: true,
+              target_level: true,
+              current_status: true,
+              is_anonymous: true,
+              incident_date: true,
+              incident_time: true,
+              drive_link: true,
+              resolution_drive_link: true,
+              created_at: true,
+              updated_at: true,
+              category_id: true,
+              category: {
+                select: { id: true, category_name: true },
+              },
+              attachments: {
+                where: { kind: 'RESOLUTION' },
+                select: { kind: true },
+                take: 1,
+              },
+              dispositions: {
+                select: { id: true },
+                take: 1,
+              },
+              responses: {
+                select: { id: true },
+                take: 1,
+              },
+              status_logs: {
+                select: { status: true, updated_by_name: true },
               },
             },
-            orderBy: { responded_at: 'desc' },
-          },
-        },
-        orderBy: { created_at: 'desc' },
-      });
+            orderBy: { created_at: 'desc' },
+          })
+        : await prisma.aspiration.findMany({
+            where: whereClause,
+            include: {
+              category: true,
+              attachments: true,
+              dispositions: {
+                orderBy: { created_at: 'asc' },
+              },
+              status_logs: {
+                orderBy: { changed_at: 'desc' },
+              },
+              responses: {
+                include: {
+                  responder: {
+                    select: { name: true, role: true, scope_level: true },
+                  },
+                },
+                orderBy: { responded_at: 'desc' },
+              },
+            },
+            orderBy: { created_at: 'desc' },
+          });
 
       return NextResponse.json({ aspirations });
     }
@@ -112,36 +155,73 @@ export async function GET(request: NextRequest) {
         whereClause.current_status = status as AspirationStatus;
       }
 
-      const aspirations = await prisma.aspiration.findMany({
-        where: whereClause,
-        include: {
-          category: true,
-          user: {
+      const aspirations = isSummary
+        ? await prisma.aspiration.findMany({
+            where: whereClause,
             select: {
               id: true,
-              name: true,
-              nim_nip: true,
-              email: true,
-            },
-          },
-          attachments: true,
-          dispositions: {
-            orderBy: { created_at: 'asc' },
-          },
-          status_logs: {
-            orderBy: { changed_at: 'desc' },
-          },
-          responses: {
-            include: {
-              responder: {
-                select: { name: true, role: true, scope_level: true },
+              ticket_code: true,
+              title: true,
+              description: true,
+              target_level: true,
+              current_status: true,
+              is_anonymous: true,
+              created_at: true,
+              updated_at: true,
+              category_id: true,
+              category: {
+                select: { id: true, category_name: true },
+              },
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  nim_nip: true,
+                },
+              },
+              dispositions: {
+                orderBy: { created_at: 'desc' },
+                take: 1,
+                select: {
+                  id: true,
+                  from_level: true,
+                  to_level: true,
+                  created_at: true,
+                },
               },
             },
-            orderBy: { responded_at: 'desc' },
-          },
-        },
-        orderBy: { created_at: 'desc' },
-      });
+            orderBy: { created_at: 'desc' },
+          })
+        : await prisma.aspiration.findMany({
+            where: whereClause,
+            include: {
+              category: true,
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  nim_nip: true,
+                  email: true,
+                },
+              },
+              attachments: true,
+              dispositions: {
+                orderBy: { created_at: 'asc' },
+              },
+              status_logs: {
+                orderBy: { changed_at: 'desc' },
+              },
+              responses: {
+                include: {
+                  responder: {
+                    select: { name: true, role: true, scope_level: true },
+                  },
+                },
+                orderBy: { responded_at: 'desc' },
+              },
+            },
+            orderBy: { created_at: 'desc' },
+          });
 
       const sanitizedAspirations = aspirations.map((item) => {
         const base = item.is_anonymous
@@ -331,9 +411,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const categoryExists = await prisma.category.findUnique({
-      where: { id: category_id },
-    });
+    let ticket_code = generateTicketCode();
+    const [categoryExists, initialExistingTicket] = await Promise.all([
+      prisma.category.findUnique({
+        where: { id: category_id },
+        select: { id: true },
+      }),
+      prisma.aspiration.findUnique({
+        where: { ticket_code },
+        select: { id: true },
+      }),
+    ]);
+
     if (!categoryExists) {
       return NextResponse.json({ error: 'Kategori yang dipilih tidak valid.' }, { status: 400 });
     }
@@ -351,11 +440,13 @@ export async function POST(request: NextRequest) {
       uploadedFiles = storeResult.uploaded;
     }
 
-    let ticket_code = generateTicketCode();
-    let exists = await prisma.aspiration.findUnique({ where: { ticket_code } });
+    let exists = initialExistingTicket;
     while (exists) {
       ticket_code = generateTicketCode();
-      exists = await prisma.aspiration.findUnique({ where: { ticket_code } });
+      exists = await prisma.aspiration.findUnique({
+        where: { ticket_code },
+        select: { id: true },
+      });
     }
 
     const incidentDate = dateTimeValidation.parsedDate;

@@ -65,7 +65,18 @@
 
 .page-enter {
   /* fill backwards: transform dibuang setelah animasi agar modal position:fixed tetap relatif viewport */
-  animation: page-enter 350ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: page-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Defer layout/paint for offscreen below-the-fold sections and long card lists */
+.cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 520px;
+}
+
+.cv-list-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 140px;
 }
 
 @media (prefers-reduced-motion: reduce) {

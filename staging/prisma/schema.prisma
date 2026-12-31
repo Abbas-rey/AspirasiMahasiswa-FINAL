@@ -49,6 +49,8 @@ model User {
   responses             Response[]
   sessions              UserSession[]
   dispositions          DispositionLog[]
+
+  @@index([role, created_at(sort: Desc)])
 }
 
 model Category {
@@ -81,6 +83,12 @@ model Aspiration {
   status_logs           StatusLog[]
   responses             Response[]
   dispositions          DispositionLog[]
+
+  @@index([user_id, created_at(sort: Desc)])
+  @@index([target_level, created_at(sort: Desc)])
+  @@index([current_status, created_at(sort: Desc)])
+  @@index([category_id])
+  @@index([created_at(sort: Desc)])
 }
 
 model Attachment {
@@ -95,6 +103,8 @@ model Attachment {
   uploaded_at    DateTime       @default(now())
 
   aspiration     Aspiration     @relation(fields: [aspiration_id], references: [id], onDelete: Cascade)
+
+  @@index([aspiration_id])
 }
 
 model DispositionLog {
@@ -124,6 +134,8 @@ model StatusLog {
   changed_at      DateTime         @default(now())
 
   aspiration      Aspiration       @relation(fields: [aspiration_id], references: [id], onDelete: Cascade)
+
+  @@index([aspiration_id, changed_at])
 }
 
 model Response {
@@ -136,6 +148,8 @@ model Response {
 
   aspiration     Aspiration @relation(fields: [aspiration_id], references: [id], onDelete: Cascade)
   responder      User?      @relation(fields: [responder_id], references: [id], onDelete: SetNull)
+
+  @@index([aspiration_id, responded_at])
 }
 
 model UserSession {

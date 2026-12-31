@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AspirationStatus } from '@prisma/client';
 import {
   AlertCircle,
@@ -34,29 +34,54 @@ interface BoardData {
   totalPages: number;
 }
 
+const BOARD_CACHE_TTL_MS = 30_000;
+const boardPageCache = new Map<number, { data: BoardData; at: number }>();
+
 export function PublicAspirationBoard({ onTrack }: { onTrack: (code: string) => void }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<BoardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
-  const load = useCallback(async (p: number) => {
+  const load = useCallback(async (p: number, force = false) => {
+    const cached = boardPageCache.get(p);
+    if (!force && cached && Date.now() - cached.at < BOARD_CACHE_TTL_MS) {
+      setData(cached.data);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/aspirations/public?page=${p}`);
+      const res = await fetch(`/api/aspirations/public?page=${p}`, {
+        signal: controller.signal,
+      });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal memuat papan aspirasi.');
+      boardPageCache.set(p, { data: json, at: Date.now() });
       setData(json);
     } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       setError(err.message || 'Gagal memuat papan aspirasi.');
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     load(page);
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [page, load]);
 
   const rangeStart = data && data.total > 0 ? (data.page - 1) * data.pageSize + 1 : 0;
@@ -109,7 +134,7 @@ export function PublicAspirationBoard({ onTrack }: { onTrack: (code: string) => 
           </span>
           <button
             type="button"
-            onClick={() => load(page)}
+            onClick={() => load(page, true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#004A6B] hover:bg-[#00364E] text-white font-medium transition-colors"
           >
             <RefreshCw size={12} strokeWidth={1.5} />
